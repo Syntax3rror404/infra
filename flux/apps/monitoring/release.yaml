@@ -21,6 +21,9 @@ metadata:
 spec:
   interval: ${helm_release_interval}
   maxHistory: 3
+  # Helm leaves existing CRDs untouched on upgrades, let Flux replace them.
+  upgrade:
+    crds: CreateReplace
   chartRef:
     kind: OCIRepository
     name: victoria-metrics-k8s-stack
