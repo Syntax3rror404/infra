@@ -1,32 +1,45 @@
 ---
-# Blocks hostPID, hostIPC, hostNetwork on all pods outside system namespaces.
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+# Blocks hostPID, hostIPC and hostNetwork outside system namespaces.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: disallow-host-namespaces
   annotations:
     policies.kyverno.io/severity: high
 spec:
-  validationFailureAction: Enforce
-  background: true
-  rules:
-    - name: disallow-host-namespaces
-      match:
-        any:
-          - resources:
-              kinds: [Pod]
-      exclude:
-        any:
-          - resources:
-              namespaces:
-                - kube-system
-                - flux-system
-                - monitoring
-                - longhorn-system
-      validate:
-        message: "Host namespaces (hostPID, hostIPC, hostNetwork) are not allowed."
-        pattern:
-          spec:
-            =(hostPID): "false"
-            =(hostIPC): "false"
-            =(hostNetwork): "false"
+  validationActions: [Deny]
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - kube-system
+            - flux-system
+            - monitoring
+            - longhorn-system
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, replicationcontrollers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets, replicasets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+        has(object.spec.template) ? object.spec.template.spec :
+        object.spec
+  validations:
+    - message: "Host namespaces (hostPID, hostIPC, hostNetwork) are not allowed."
+      expression: >-
+        variables.podSpec.?hostPID.orValue(false) == false &&
+        variables.podSpec.?hostIPC.orValue(false) == false &&
+        variables.podSpec.?hostNetwork.orValue(false) == false

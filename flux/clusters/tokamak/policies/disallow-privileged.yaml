@@ -1,38 +1,48 @@
 ---
-# Blocks containers that explicitly set privileged: true.
+# Blocks privileged containers, including the ones added by `kubectl debug`.
 # Exceptions: kube-system (Cilium), spegel, longhorn-system.
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: disallow-privileged-containers
   annotations:
     policies.kyverno.io/severity: high
 spec:
-  validationFailureAction: Enforce
-  background: true
-  rules:
-    - name: disallow-privileged
-      match:
-        any:
-          - resources:
-              kinds: [Pod]
-      exclude:
-        any:
-          - resources:
-              namespaces:
-                - kube-system
-                - spegel
-                - longhorn-system
-      validate:
-        message: "Privileged containers are not allowed. Remove securityContext.privileged: true."
-        pattern:
-          spec:
-            =(initContainers):
-              - =(securityContext):
-                  =(privileged): "false"
-            =(ephemeralContainers):
-              - =(securityContext):
-                  =(privileged): "false"
-            containers:
-              - =(securityContext):
-                  =(privileged): "false"
+  validationActions: [Deny]
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - kube-system
+            - spegel
+            - longhorn-system
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers, replicationcontrollers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets, replicasets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+        has(object.spec.template) ? object.spec.template.spec :
+        object.spec
+    - name: containers
+      expression: >-
+        variables.podSpec.containers +
+        variables.podSpec.?initContainers.orValue([]) +
+        variables.podSpec.?ephemeralContainers.orValue([])
+  validations:
+    - message: "Privileged containers are not allowed. Remove securityContext.privileged: true."
+      expression: >-
+        variables.containers.all(c, c.?securityContext.?privileged.orValue(false) == false)

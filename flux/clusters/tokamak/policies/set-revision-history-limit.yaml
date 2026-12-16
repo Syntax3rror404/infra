@@ -1,18 +1,21 @@
 ---
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+# Keeps only 3 old ReplicaSets/ControllerRevisions per workload.
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
 metadata:
   name: set-revision-history-limit
   annotations:
     policies.kyverno.io/severity: low
 spec:
-  rules:
-    - name: set-revision-history-limit
-      match:
-        any:
-          - resources:
-              kinds: [Deployment, StatefulSet, DaemonSet]
-      mutate:
-        patchStrategicMerge:
-          spec:
-            revisionHistoryLimit: 3
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets]
+  mutations:
+    # JSON Patch "add" also replaces an existing value.
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          [JSONPatch{op: "add", path: "/spec/revisionHistoryLimit", value: 3}]
