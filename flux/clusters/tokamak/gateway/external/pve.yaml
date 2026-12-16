@@ -22,6 +22,7 @@ spec:
   parentRefs:
     - name: envoy-gateway-external
       namespace: envoy-gateway-system
+      sectionName: https # port 80 only redirects, see https-redirect.yaml
   hostnames:
     - pve.${external_domain}
   rules:

@@ -9,6 +9,7 @@ kind: Kustomization
 resources:
   - gateway.yaml
   - certificates.yaml
+  - https-redirect.yaml
   # Protection of the external gateway
   - crowdsec-policy.yaml
   - coraza-waf.yaml

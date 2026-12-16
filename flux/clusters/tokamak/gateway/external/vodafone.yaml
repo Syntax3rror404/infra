@@ -20,6 +20,7 @@ spec:
   parentRefs:
     - name: envoy-gateway-external
       namespace: envoy-gateway-system
+      sectionName: https # port 80 only redirects, see https-redirect.yaml
   hostnames:
     - vodafone.${external_domain}
   rules:

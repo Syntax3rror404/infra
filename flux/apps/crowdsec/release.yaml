@@ -111,8 +111,10 @@ spec:
         requests:
           cpu: 50m
           memory: 100Mi
+        # Idles at ~50Mi, but listing all blocklist decisions with cscli exceeded
+        # 200Mi and got LAPI OOMKilled.
         limits:
-          memory: 200Mi
+          memory: 512Mi
       nodeSelector:
         kubernetes.io/os: linux
 

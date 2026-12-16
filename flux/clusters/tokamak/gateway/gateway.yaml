@@ -50,16 +50,36 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
-  name: http2-windows
+  name: external
   namespace: envoy-gateway-system
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: envoy-gateway-external
+      sectionName: https
+  http2:
+    initialStreamWindowSize: 1Mi
+    initialConnectionWindowSize: 4Mi
+  headers:
+    lateResponseHeaders:
+      # HSTS for every public host. An app that sends its own value keeps it.
+      addIfAbsent:
+        - name: Strict-Transport-Security
+          value: max-age=31536000
+---
+# Same HTTP/2 windows for the internal gateway.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: internal
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: envoy-gateway-internal
+      sectionName: https
   http2:
     initialStreamWindowSize: 1Mi
     initialConnectionWindowSize: 4Mi

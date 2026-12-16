@@ -1,0 +1,76 @@
+---
+# CRDs of Envoy Gateway and the Gateway API. Helm never updates CRDs on an
+# upgrade, so they are applied here instead.
+#
+# Not solved with upgrade.crds: CreateReplace in release.yaml: the chart ships the
+# experimental Gateway API channel, and the safe-upgrades admission policy rejects
+# that on top of the installed standard channel.
+#
+# prune: false on both. Deleting a CRD deletes every Gateway and route with it.
+#
+# Envoy Gateway's own CRDs, taken from the same chart and version range as
+# release.yaml, so they always match the controller.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: envoy-gateway-crds
+  namespace: envoy-gateway-system
+spec:
+  interval: ${helm_source_interval}
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: extract
+  ref:
+    semver: ">=v1.4.6 <v2.0.0"
+  url: oci://docker.io/envoyproxy/gateway-helm
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: envoy-gateway-crds
+  namespace: envoy-gateway-system
+spec:
+  interval: 1h
+  retryInterval: 5m
+  timeout: 5m
+  prune: false
+  wait: true
+  sourceRef:
+    kind: OCIRepository
+    name: envoy-gateway-crds
+  path: ./gateway-helm/charts/crds/crds/generated
+---
+# Gateway API, standard channel. Keep at the version Envoy Gateway is built
+# against (annotation bundle-version in the CRDs of its chart).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: gateway-api
+  namespace: envoy-gateway-system
+spec:
+  interval: 24h
+  url: https://github.com/kubernetes-sigs/gateway-api
+  ref:
+    tag: v1.6.1
+  # Only the CRDs. The safe-upgrades policy next to them belongs to the Envoy
+  # Gateway chart.
+  ignore: |
+    /*
+    !/config
+    /config/crd/standard/*_vap_safeupgrades.yaml
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: gateway-api-crds
+  namespace: envoy-gateway-system
+spec:
+  interval: 1h
+  retryInterval: 5m
+  timeout: 5m
+  prune: false
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: gateway-api
+  path: ./config/crd/standard
