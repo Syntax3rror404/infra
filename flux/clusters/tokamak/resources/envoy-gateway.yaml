@@ -124,6 +124,27 @@ spec:
             namespace: envoy-gateway-system
             name: envoy-gateway-external-cert
 ---
+# Envoy Gateway allows only 64 KiB in flight per HTTP/2 stream by default,
+# which caps a single upload at about 20 Mbit/s with 27 ms round trip.
+# The connection window limits what one client can make Envoy buffer: keep it
+# small, the external gateway is public and has 1Gi of memory.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: http2-windows
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway-external
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway-internal
+  http2:
+    initialStreamWindowSize: 1Mi
+    initialConnectionWindowSize: 4Mi
+---
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
