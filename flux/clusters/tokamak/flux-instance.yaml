@@ -41,3 +41,12 @@ spec:
               - key: "node-role.kubernetes.io/control-plane"
                 operator: "Exists"
                 effect: "NoSchedule"
+      # Retry failed Helm installs and upgrades every 5 minutes. Without this, a
+      # HelmRelease gives up after the first failure and stays stuck.
+      - target:
+          kind: Deployment
+          name: helm-controller
+        patch: |
+          - op: add
+            path: /spec/template/spec/containers/0/args/-
+            value: --feature-gates=DefaultToRetryOnFailure=true
