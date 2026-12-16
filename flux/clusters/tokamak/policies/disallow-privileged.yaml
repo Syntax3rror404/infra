@@ -9,6 +9,11 @@ metadata:
     policies.kyverno.io/severity: high
 spec:
   validationActions: [Deny]
+  # Admission only: a background scan would need read access to
+  # pods/ephemeralcontainers, without it the policy is never Ready.
+  evaluation:
+    background:
+      enabled: false
   matchConstraints:
     namespaceSelector:
       matchExpressions:

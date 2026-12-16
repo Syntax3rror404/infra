@@ -11,4 +11,3 @@ resources:
   - set-helm-max-history.yaml
   - cleanup-policy-reports.yaml
   - cleanup-policy-reports-rbac.yaml
-  - mutate-existing-rbac.yaml
