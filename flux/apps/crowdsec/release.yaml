@@ -141,7 +141,14 @@ spec:
               reason: "ext_authz block-page 403s must not feed back into scan scenarios; authenticated WebDAV upload 404s are not probing"
               expression:
                 - evt.Meta.http_status == '403' && evt.Line.Raw contains 'ext_authz_denied'
-                - evt.Meta.http_status == '404' && evt.Meta.http_verb in ['PUT', 'MKCOL', 'MOVE'] && evt.Meta.http_path matches '^/remote.php/(web)?dav/'
+                # 3) File names. http-sensitive-files bans on names like *.bak or
+                #    .git/config, which a desktop client syncing a source tree
+                #    produces all day. Banned the owner's IP for 4h on 2026-12-14
+                #    (PROPFIND .git/config, 503) and again on 2026-12-15 (PUT
+                #    *.bak, 201). Nextcloud answers unauthenticated DAV with 401,
+                #    so every other status means a logged-in client; a 401 burst
+                #    stays detectable. Covers the upload 404s from 2) as well.
+                - evt.Meta.http_status != '401' && evt.Meta.http_path matches '^/remote[.]php/(web)?dav/'
           # Coraza (the WASM WAF on the Keycloak route, see
           # clusters/tokamak/resources/coraza-waf.yaml) blocks by emitting an
           # Envoy local reply. That 403 is written to the access log this agent
@@ -193,6 +200,17 @@ spec:
         decisions:
           - type: ban
             duration: 5m
+        on_success: break
+        ---
+        name: bot_challenge_short_ban
+        # A browser that cannot solve the challenge (cookies off, reload loop) trips
+        # these two as well, and a ban hits the whole household NAT address on every
+        # service. Keep it short; a real bot simply earns the next one.
+        filters:
+          - Alert.GetScenario() in ["crowdsecurity/appsec-bot-challenge-too-many-requests", "crowdsecurity/appsec-bot-challenge-too-many-submissions"]
+        decisions:
+          - type: ban
+            duration: 15m
         on_success: break
         ---
         name: default_ip_remediation
@@ -322,6 +340,81 @@ spec:
           memory: 100Mi
         limits:
           memory: 200Mi
+      nodeSelector:
+        kubernetes.io/os: linux
+
+    # ---------------------------------------------------------------
+    # AppSec: inline WAF (virtual patching) + bot detection.
+    #
+    # Only sees requests for the hosts listed under config.waf.routes in
+    # bouncer.yaml; payload traffic never passes through here. Measured locally
+    # with this exact config: ~0.65ms per inspected request, ~150Mi RSS.
+    #
+    # No CRS here: Keycloak, the only inspected host, already has it via Coraza.
+    # ---------------------------------------------------------------
+    appsec:
+      enabled: true
+      # Keep at 1. The challenge cookie is sealed with a secret generated at
+      # startup; more replicas need a shared challenge.master_secret. A restart
+      # only means users are challenged once more, and the bouncer fails open.
+      replicas: 1
+      acquisitions:
+        - source: appsec
+          listen_addr: "0.0.0.0:7422"
+          path: /
+          # Listed by name instead of the documented crowdsecurity/appsec-bot-*
+          # wildcard: that would also load the exclusions waving verified AI
+          # crawlers through. Order matters, the threshold config must stay last.
+          appsec_configs:
+            - crowdsecurity/appsec-default
+            - custom/bot-login-only
+            - crowdsecurity/appsec-bot-challenge-scoring
+            - crowdsecurity/appsec-bot-challenge-detect-*
+            - crowdsecurity/appsec-bot-challenge-warn-experimental
+            - crowdsecurity/appsec-bot-challenge-scoring-balanced
+          labels:
+            type: appsec
+      configs:
+        # The shipped scoring config challenges EVERY request. Restrict it to the
+        # pages that render a Keycloak login form: pve, vodafone and wms redirect
+        # there anyway, so one challenge covers them all.
+        #
+        # Everything machines call must stay exempt or logins break cluster-wide:
+        # token, certs, userinfo, discovery and auth/device are used by kubectl,
+        # Envoy's OIDC filter and Nextcloud, none of which run JavaScript.
+        # prompt=none never shows a login form, and it runs in a hidden iframe
+        # where the challenge cookie could not be stored.
+        bot-login-only.yaml: |
+          name: custom/bot-login-only
+          challenge:
+            # Each rotation re-obfuscates the signing module (~5s CPU). Default is
+            # every 5m; 30m keeps the idle cost negligible.
+            key_rotation_interval: 30m
+            max_live_epochs: 1
+          inband:
+            pre_eval:
+              - filter: >-
+                  !(req.Host == "auth.${external_domain}" &&
+                  req.URL.Path matches '^/realms/${keycloak_realm}/(protocol/openid-connect/(auth|registrations|forgot-credentials)|protocol/saml|login-actions/.*)$')
+                apply:
+                  - ExemptFromChallenge("not-a-login-page")
+              - filter: req.Method == "GET" && req.URL.Query().Get("prompt") == "none"
+                apply:
+                  - ExemptFromChallenge("silent-sso")
+      env:
+        - name: COLLECTIONS
+          value: >-
+            crowdsecurity/appsec-virtual-patching
+            crowdsecurity/appsec-generic-rules
+            crowdsecurity/appsec-bot-challenge
+      resources:
+        requests:
+          cpu: 50m
+          memory: 200Mi
+        # No CPU limit: throttling here would show up as login latency.
+        limits:
+          cpu: null
+          memory: 512Mi
       nodeSelector:
         kubernetes.io/os: linux
 

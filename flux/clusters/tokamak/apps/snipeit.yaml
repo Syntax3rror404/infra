@@ -32,7 +32,7 @@ spec:
       config:
         url: "https://wms.${external_domain}"
         timezone: Europe/Berlin
-        locale: en
+        locale: en-US
       persistence:
         size: 50Gi
         storageClass: longhorn-prod

@@ -1,11 +1,9 @@
 ---
 # Coraza (ModSecurity-compatible) WAF as an Envoy WASM filter.
 #
-# WHY HERE AND NOT IN CROWDSEC: CrowdSec's ext_authz bouncer already inspects
-# every request for IP-based decisions, but its AppSec/WAF mode is all-or-
-# nothing — the bouncer has no host/path/route scoping, so enabling it would
-# put full inline inspection in front of *every* service behind the external
-# gateway, including Nextcloud's WebDAV traffic. Coraza runs inside the Envoy
+# WHY HERE AND NOT IN CROWDSEC: CrowdSec AppSec now covers virtual patching and
+# bot detection for selected hosts (see flux/apps/crowdsec), but not the generic
+# CRS rules, which stay here where they are already tuned. Coraza runs inside the Envoy
 # process instead (no extra network hop, no extra pod) and attaches to a single
 # HTTPRoute, so the WAF can be introduced one application at a time.
 #

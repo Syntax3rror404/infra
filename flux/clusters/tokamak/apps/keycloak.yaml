@@ -68,6 +68,12 @@ spec:
         - path:
             type: PathPrefix
             value: /.well-known
+        # CrowdSec bot detection serves its scripts and takes the solved challenge
+        # here. Answered by ext_authz and never reaches Keycloak, but Envoy only
+        # runs ext_authz on paths that match a route.
+        - path:
+            type: PathPrefix
+            value: /crowdsec-internal/challenge
 
     adminHttpRoute:
       enabled: true
