@@ -40,8 +40,9 @@ spec:
     name: envoy-gateway-crds
   path: ./gateway-helm/charts/crds/crds/generated
 ---
-# Gateway API, standard channel. Keep at the version Envoy Gateway is built
-# against (annotation bundle-version in the CRDs of its chart).
+# Gateway API, standard channel. Patches install themselves. Raise the minor
+# version only when Envoy Gateway is built against it (annotation bundle-version
+# in the CRDs of its chart).
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -51,7 +52,7 @@ spec:
   interval: 24h
   url: https://github.com/kubernetes-sigs/gateway-api
   ref:
-    tag: v1.6.1
+    semver: ">=1.6.1 <1.7.0"
   # Only the CRDs. The safe-upgrades policy next to them belongs to the Envoy
   # Gateway chart.
   ignore: |
