@@ -25,7 +25,7 @@ spec:
       # with acknowledgeLegacyPoliciesNotEnforced, it would silently turn off
       # disallow-privileged and disallow-host-namespaces. Migrate them to
       # policies.kyverno.io first, then lift this cap.
-      version: ">=3.0.0 <3.10.0-0"
+      version: "<3.10.1"
       sourceRef:
         kind: HelmRepository
         name: kyverno
