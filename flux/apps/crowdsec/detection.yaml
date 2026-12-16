@@ -1,0 +1,163 @@
+---
+# WHAT CrowdSec detects in the Envoy access logs and how long it bans for it:
+# scenarios, whitelists, ban profiles. Patched into the HelmRelease in
+# release.yaml, see kustomization.yaml.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: crowdsec
+  namespace: crowdsec
+spec:
+  values:
+    config:
+      scenarios:
+        custom-http-ai-user-agent.yaml: |
+          name: custom/http-ai-user-agent
+          description: Detect usage of AI User Agent
+          type: trigger
+          # len(#) > 4 excludes overly generic single-word list entries (e.g. "Code")
+          # that would false-positive on unrelated user agents via the "contains" match.
+          # auth.${external_domain} (Keycloak) is excluded: it's auth infrastructure,
+          # not crawlable content, so blocking AI-labeled UAs there has no anti-scraping
+          # value but risks locking out legitimate OIDC clients (e.g. kubectl).
+          #
+          # facebookexternalhit is excluded by name. The list carries it because Meta
+          # reuses that crawler for AI training data, but it is also the OpenGraph
+          # link-preview fetcher, and Apple's Messages app appends it verbatim to an
+          # ordinary Safari UA whenever a user shares a link:
+          #   Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4
+          #   (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4
+          #   facebookexternalhit/1.1 Facebot Twitterbot/1.0
+          # Observed twice, last on 2026-08-20, from the operator's own home IP
+          # against vodafone.${external_domain}. Since this scenario is
+          # `type: trigger`, a single shared link banned the whole household NAT
+          # address for every service on the gateway. Blocking it bought nothing --
+          # none of these hosts serve scrapeable content -- so the exclusion is a
+          # pure win. FacebookBot, a separate list entry and Meta's actual training
+          # crawler, stays blocked.
+          #
+          # Evaluated before the any(File(...)) loop so these requests short-circuit
+          # instead of being compared against all 164 list entries.
+          filter: evt.Meta.log_type in ["http_access-log", "http_error-log"] and evt.Meta.target_fqdn != "auth.${external_domain}" and not (Upper(evt.Meta.http_user_agent) contains "FACEBOOKEXTERNALHIT") and any(File("ai_user_agents.txt"), {len(#) > 4 and Upper(evt.Meta.http_user_agent) contains Upper(#)})
+          data:
+            - source_url: https://raw.githubusercontent.com/ai-robots-txt/ai.robots.txt/refs/heads/main/haproxy-block-ai-bots.txt
+              dest_file: ai_user_agents.txt
+              type: string
+          labels:
+            confidence: 2
+            spoofable: 1
+            type: scan
+            classification:
+              - attack.T1595
+            behavior: http:scan
+            label: AI User Agent
+            service: http
+            remediation: true
+      # Whitelists: log lines that must never count towards a scenario. They only
+      # affect detection, existing bans and the community blocklist still apply.
+      parsers:
+        s02-enrich:
+          # k8s.${external_domain}: kubectl and Lens produce bursts that look like a
+          # scan. Envoy rejects a missing or invalid JWT with 401, so every other
+          # status is an authenticated user.
+          custom-kube-apiserver-whitelist.yaml: |
+            name: custom/kube-apiserver-whitelist
+            description: "Whitelist authenticated kube-apiserver traffic (JWT-gated route)"
+            filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.target_fqdn == 'k8s.${external_domain}'"
+            whitelist:
+              reason: "kube-apiserver protected by mandatory Keycloak JWT + RBAC; anything but 401 is authenticated traffic, exempt it from behavioral scan scenarios"
+              expression:
+                # Not '^[123]': Lens lists job history and requests pods the GC
+                # already removed -- 11x 404 in one second tripped http-probing
+                # and banned the admin's own IP (2026-09-01). Envoy answers a
+                # missing/invalid JWT with 401 and never reaches the apiserver,
+                # so any other status means the token was valid. A 401 burst
+                # stays detectable.
+                - evt.Meta.http_status != '401'
+          # nextcloud.${external_domain}: three ways the desktop client banned its
+          # own user.
+          #   1) Feedback loop: the bouncer's own 403 block pages end up in the log
+          #      and count as probing, so a retrying client renews its ban forever.
+          #      The parser does not map response_code_details, hence Line.Raw.
+          #   2) Failed chunked uploads (PUT/MKCOL/MOVE 404) count as probing.
+          #   3) Synced file names such as .git/config count as a file scan.
+          # A GET 404 on /wp-login.php must still trigger, recheck that with
+          # `cscli explain` after every change (docs/crowdsec.md).
+          custom-nextcloud-dav-whitelist.yaml: |
+            name: custom/nextcloud-dav-whitelist
+            description: "Stop CrowdSec's own 403 block page and failed WebDAV uploads from self-banning legitimate Nextcloud clients"
+            filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.target_fqdn == 'nextcloud.${external_domain}'"
+            whitelist:
+              reason: "ext_authz block-page 403s must not feed back into scan scenarios; authenticated WebDAV upload 404s are not probing"
+              expression:
+                - evt.Meta.http_status == '403' && evt.Line.Raw contains 'ext_authz_denied'
+                # 3) File names. http-sensitive-files bans on names like *.bak or
+                #    .git/config, which a desktop client syncing a source tree
+                #    produces all day. Banned the owner's IP for 4h on 2026-12-14
+                #    (PROPFIND .git/config, 503) and again on 2026-12-15 (PUT
+                #    *.bak, 201). Nextcloud answers unauthenticated DAV with 401,
+                #    so every other status means a logged-in client; a 401 burst
+                #    stays detectable. Covers the upload 404s from 2) as well.
+                - evt.Meta.http_status != '401' && evt.Meta.http_path matches '^/remote[.]php/(web)?dav/'
+          # auth.${external_domain}: 403s from Coraza (gateway/coraza-waf.yaml) must
+          # not add up to an IP ban, a WAF false positive would lock the user out of
+          # every service. Coraza leaves no marker of its own, so match its
+          # signature: empty response_code_details and no upstream. A 403 sent by
+          # Keycloak itself has via_upstream and still counts.
+          custom-coraza-block-whitelist.yaml: |
+            name: custom/coraza-block-whitelist
+            description: "Keep Coraza's own WAF blocks from escalating into cluster-wide IP bans"
+            filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.target_fqdn == 'auth.${external_domain}'"
+            whitelist:
+              reason: "WAF-generated local replies must not feed behavioural scan scenarios"
+              expression:
+                - evt.Meta.http_status == '403' && evt.Line.Raw contains '"response_code_details":""' && evt.Line.Raw contains '"upstream_host":null'
+      # What is shared with app.crowdsec.net. console_management also pulls the
+      # decisions made there.
+      console.yaml: |
+        share_manual_decisions: true
+        share_custom: true
+        share_tainted: true
+        share_context: true
+        console_management: true
+      # How long an alert bans. First match wins. This replaces the image's
+      # default file, so its two catch-all profiles are repeated at the end.
+      profiles.yaml: |
+        name: ai_user_agent_short_ban
+        # Fallback safety net, not the primary fix (see the auth.${external_domain}
+        # exclusion on the scenario itself). Confidence is low (spoofable UA header,
+        # single trigger event), so if this ever misfires on another host it should
+        # self-heal in minutes instead of requiring a manual `cscli decisions delete`.
+        filters:
+          - Alert.GetScenario() == "custom/http-ai-user-agent"
+        decisions:
+          - type: ban
+            duration: 5m
+        on_success: break
+        ---
+        name: bot_challenge_short_ban
+        # A browser that cannot solve the challenge (cookies off, reload loop) trips
+        # these two as well, and a ban hits the whole household NAT address on every
+        # service. Keep it short; a real bot simply earns the next one.
+        filters:
+          - Alert.GetScenario() in ["crowdsecurity/appsec-bot-challenge-too-many-requests", "crowdsecurity/appsec-bot-challenge-too-many-submissions"]
+        decisions:
+          - type: ban
+            duration: 15m
+        on_success: break
+        ---
+        name: default_ip_remediation
+        filters:
+          - Alert.Remediation == true && Alert.GetScope() == "Ip"
+        decisions:
+          - type: ban
+            duration: 4h
+        on_success: break
+        ---
+        name: default_range_remediation
+        filters:
+          - Alert.Remediation == true && Alert.GetScope() == "Range"
+        decisions:
+          - type: ban
+            duration: 4h
+        on_success: break

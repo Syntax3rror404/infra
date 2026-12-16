@@ -10,8 +10,8 @@ statt über eine UI.
 
 Die `EnvoyExtensionPolicy` hängt per `targetRefs` an **genau einer**
 `HTTPRoute`. Jede App braucht also eine eigene Policy — das ist der Grund,
-warum wir CrowdSec AppSec verworfen haben, wo es alles oder nichts gewesen
-wäre.
+warum die CRS-Regeln hier laufen. CrowdSec AppSec ergänzt das bei Keycloak um
+virtuelle Patches und Bot-Erkennung (`flux/apps/crowdsec/waf.yaml`).
 
 Routen am externen Gateway (Stand 2026-08-19):
 
@@ -30,7 +30,7 @@ Routen am externen Gateway (Stand 2026-08-19):
 
 **Speicher — der eigentliche Engpass.** Jede Policy erzeugt eigene WASM-VMs,
 eine pro Envoy-Worker-Thread (`concurrency` in
-`resources/envoy-gateway.yaml`, aktuell 4).
+`gateway/gateway.yaml`, aktuell 4).
 
 Gemessen mit *einer* Policy (Keycloak):
 
@@ -80,7 +80,7 @@ Body-Inspektion oder gar keine WAF.
 
 ## Schritt 1 — Policy anlegen, Detect-Modus
 
-Neue Datei unter `flux/clusters/tokamak/resources/`, Namespace = der der
+Neue Datei unter `flux/clusters/tokamak/gateway/`, Namespace = der der
 Ziel-App. Beispiel Snipe-IT:
 
 ```yaml
@@ -122,7 +122,7 @@ spec:
         default_directives: default
 ```
 
-In `resources/kustomization.yaml` eintragen, committen, dann prüfen:
+In `gateway/kustomization.yaml` eintragen, committen, dann prüfen:
 
 ```bash
 kubectl get envoyextensionpolicy coraza-waf -n snipeit \
@@ -284,9 +284,9 @@ curl -s -o /dev/null -w '%{http_code}\n' "$B/"
 
 ## Verweise
 
-* Referenzimplementierung: `flux/clusters/tokamak/resources/coraza-waf.yaml`
+* Referenzimplementierung: `flux/clusters/tokamak/gateway/coraza-waf.yaml`
   (Keycloak, enforcing, mit kommentierten Ausschlüssen)
-* Worker-Threads und Speicherlimit: `flux/clusters/tokamak/resources/envoy-gateway.yaml`
+* Worker-Threads und Speicherlimit: `flux/clusters/tokamak/gateway/gateway.yaml`
 * CrowdSec-Whitelists, damit WAF-Blockaden keine IP-Bans auslösen:
-  `flux/apps/crowdsec/release.yaml`, Abschnitt `parsers.s02-enrich`
+  `flux/apps/crowdsec/detection.yaml`, Abschnitt `parsers.s02-enrich`
 * CrowdSec-Betrieb und Debugging: `docs/crowdsec.md`

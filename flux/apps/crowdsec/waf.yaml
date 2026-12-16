@@ -1,0 +1,58 @@
+---
+# WHAT the inline WAF (AppSec) checks: virtual patches for known CVEs plus bot
+# detection. Patched into the HelmRelease in release.yaml. WHICH hosts are sent
+# here is decided in bouncer.yaml (waf.routes).
+#
+# The generic OWASP CRS rules are not loaded: Keycloak, the only inspected host,
+# already gets them from Coraza (clusters/tokamak/gateway/coraza-waf.yaml).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: crowdsec
+  namespace: crowdsec
+spec:
+  values:
+    appsec:
+      acquisitions:
+        - source: appsec
+          listen_addr: "0.0.0.0:7422"
+          path: /
+          # Listed by name instead of the documented crowdsecurity/appsec-bot-*
+          # wildcard: that would also load the exclusions waving verified AI
+          # crawlers through. Order matters, the threshold config must stay last.
+          appsec_configs:
+            - crowdsecurity/appsec-default
+            - custom/bot-login-only
+            - crowdsecurity/appsec-bot-challenge-scoring
+            - crowdsecurity/appsec-bot-challenge-detect-*
+            - crowdsecurity/appsec-bot-challenge-warn-experimental
+            - crowdsecurity/appsec-bot-challenge-scoring-balanced
+          labels:
+            type: appsec
+      configs:
+        # The shipped scoring config challenges EVERY request. Restrict it to the
+        # pages that render a Keycloak login form: pve, vodafone and wms redirect
+        # there anyway, so one challenge covers them all.
+        #
+        # Everything machines call must stay exempt or logins break cluster-wide:
+        # token, certs, userinfo, discovery and auth/device are used by kubectl,
+        # Envoy's OIDC filter and Nextcloud, none of which run JavaScript.
+        # prompt=none never shows a login form, and it runs in a hidden iframe
+        # where the challenge cookie could not be stored.
+        bot-login-only.yaml: |
+          name: custom/bot-login-only
+          challenge:
+            # Each rotation re-obfuscates the signing module (~5s CPU). Default is
+            # every 5m; 30m keeps the idle cost negligible.
+            key_rotation_interval: 30m
+            max_live_epochs: 1
+          inband:
+            pre_eval:
+              - filter: >-
+                  !(req.Host == "auth.${external_domain}" &&
+                  req.URL.Path matches '^/realms/${keycloak_realm}/(protocol/openid-connect/(auth|registrations|forgot-credentials)|protocol/saml|login-actions/.*)$')
+                apply:
+                  - ExemptFromChallenge("not-a-login-page")
+              - filter: req.Method == "GET" && req.URL.Query().Get("prompt") == "none"
+                apply:
+                  - ExemptFromChallenge("silent-sso")

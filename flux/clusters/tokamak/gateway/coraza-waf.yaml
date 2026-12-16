@@ -1,11 +1,10 @@
 ---
 # Coraza (ModSecurity-compatible) WAF as an Envoy WASM filter.
 #
-# WHY HERE AND NOT IN CROWDSEC: CrowdSec AppSec now covers virtual patching and
-# bot detection for selected hosts (see flux/apps/crowdsec), but not the generic
-# CRS rules, which stay here where they are already tuned. Coraza runs inside the Envoy
-# process instead (no extra network hop, no extra pod) and attaches to a single
-# HTTPRoute, so the WAF can be introduced one application at a time.
+# Division of labour with CrowdSec AppSec (flux/apps/crowdsec/waf.yaml): AppSec
+# blocks known CVEs and bots, Coraza applies the generic OWASP CRS rules, which
+# need tuning per app. It runs inside the Envoy process (no extra hop or pod) and
+# attaches to a single HTTPRoute. Adding another app: docs/coraza.md
 #
 # SCOPE: auth.${external_domain} (Keycloak) only. It is the highest-value
 # target on the gateway — login endpoint, credential stuffing, injection — and
@@ -71,16 +70,11 @@ spec:
       config:
         # ORDER MATTERS. @recommended-conf itself sets `SecRuleEngine
         # DetectionOnly`, so every engine-level override has to come AFTER the
-        # include or it is silently reset. This is the trap when switching to
-        # enforcement later: `SecRuleEngine On` placed above the include would
-        # be reverted to DetectionOnly and the WAF would never block anything.
+        # include or it is silently reset and the WAF never blocks anything.
         directives_map:
           default:
             - "Include @recommended-conf"
-            # ENFORCING. Must stay AFTER the include, which itself sets
-            # DetectionOnly — placed above it this line would be silently
-            # reverted and the WAF would never block anything. Rollback to
-            # observation mode is this one word.
+            # Enforcing. DetectionOnly rolls back to observation mode.
             - "SecRuleEngine On"
             - "SecAuditEngine RelevantOnly"
             - "SecResponseBodyMimeType text/plain text/html text/xml application/json"
@@ -163,8 +157,8 @@ spec:
             # without a trailing slash. The first live test flagged
             # /realms/mog/ as outside the surface — a bug in this rule, not an
             # attack; keep that alternation when editing.
-            # Still `pass,log` — it reports, it does not block, matching the
-            # engine-wide DetectionOnly stance. Verify with:
+            # `pass,log`: this rule only reports, unlike the CRS rules above.
+            # Verify with:
             #   kubectl logs -n envoy-gateway-system <envoy-pod> -c envoy \
             #     | grep keycloak-allowlist
             # Once a few days show only scanner noise, swap `pass,log` for

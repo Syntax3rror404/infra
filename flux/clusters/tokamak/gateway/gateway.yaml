@@ -1,0 +1,123 @@
+# The two Envoy gateways and the settings they share.
+#   external  public, *.${external_domain}, guarded by crowdsec-policy.yaml
+#   internal  WireGuard only, *.${internal_domain}
+# Routes attach themselves from external/ and internal/. The controller is
+# installed by flux/apps/envoy-gateway.
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy-gateway
+  namespace: envoy-gateway-system
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: envoy
+    namespace: envoy-gateway-system
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: envoy
+  namespace: envoy-gateway-system
+spec:
+  # Default is one worker per CPU thread (16). Coraza (coraza-waf.yaml) keeps
+  # one WASM VM with the full CRS ruleset per worker, so 16 could OOMKill the
+  # proxy and take down the whole gateway. Measurements: docs/coraza.md
+  concurrency: 4
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        # Keeps the real client IP, which the CrowdSec bans are based on.
+        externalTrafficPolicy: Local
+      envoyDeployment:
+        container:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              # Headroom for 4 WASM VMs each holding the CRS ruleset.
+              memory: 1Gi
+---
+# Envoy Gateway allows only 64 KiB in flight per HTTP/2 stream by default,
+# which caps a single upload at about 20 Mbit/s with 27 ms round trip.
+# The connection window limits what one client can make Envoy buffer: keep it
+# small, the external gateway is public and has 1Gi of memory.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: http2-windows
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway-external
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway-internal
+  http2:
+    initialStreamWindowSize: 1Mi
+    initialConnectionWindowSize: 4Mi
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: envoy-gateway-external
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy-gateway
+  infrastructure:
+    labels:
+      lb.cilium.io/pool: envoy-gateway-external
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: All
+      tls:
+        certificateRefs:
+          - kind: Secret
+            namespace: envoy-gateway-system
+            name: envoy-gateway-external-cert
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: envoy-gateway-internal
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy-gateway
+  infrastructure:
+    labels:
+      lb.cilium.io/pool: envoy-gateway-internal
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: All
+      tls:
+        certificateRefs:
+          - kind: Secret
+            namespace: envoy-gateway-system
+            name: envoy-gateway-internal-cert

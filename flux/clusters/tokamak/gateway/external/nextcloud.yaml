@@ -15,7 +15,6 @@ spec:
         - path:
             type: PathPrefix
             value: /
-
       filters:
         # Security Header (HSTS)
         - type: ResponseHeaderModifier
@@ -26,14 +25,12 @@ spec:
             remove:
               - X-Powered-By
               - Server
-
-        # CORS
+        # Set on the request to Nextcloud, so browsers never see this CORS header.
         - type: RequestHeaderModifier
           requestHeaderModifier:
             add:
               - name: Access-Control-Allow-Headers
                 value: X-Forwarded-For
-
       backendRefs:
         - name: nextcloud
           port: 8080
@@ -54,46 +51,3 @@ spec:
   timeout:
     http:
       requestTimeout: 3600s
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: snipeit
-  namespace: snipeit
-spec:
-  parentRefs:
-    - name: envoy-gateway-external
-      namespace: envoy-gateway-system
-  hostnames:
-    - wms.${external_domain}
-  rules:
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /
-      backendRefs:
-        - name: snipe-it-snipeit
-          port: 80
----
-apiVersion: gateway.envoyproxy.io/v1alpha1
-kind: SecurityPolicy
-metadata:
-  name: snipeit
-  namespace: snipeit
-spec:
-  mergeType: StrategicMerge
-  targetRefs:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      name: snipeit
-  oidc:
-    provider:
-      issuer: "https://auth.${external_domain}/realms/${keycloak_realm}"
-      authorizationEndpoint: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/auth"
-      tokenEndpoint: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/token"
-    clientID: "${oauth2_proxy_clientID}"
-    clientSecret:
-      name: sso-oidc-secret
-    redirectURL: "https://wms.${external_domain}/oauth2/callback"
-    #forwardAccessToken: true
-    refreshToken: true

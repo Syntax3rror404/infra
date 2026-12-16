@@ -1,0 +1,67 @@
+# Wildcard certificates of the two gateways.
+---
+# Let's Encrypt. Wildcards need dns01 (Cloudflare), single hosts can use http01.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    email: zapf.marcel@outlook.com
+    privateKeySecretRef:
+      name: letsencrypt-prod-private-key
+    server: https://acme-v02.api.letsencrypt.org/directory
+    solvers:
+      - http01:
+          gatewayHTTPRoute:
+            parentRefs:
+              - kind: Gateway
+                name: envoy-gateway-external
+                namespace: envoy-gateway-system
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-api-token
+              key: api-token
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: envoy-gateway-external-cert
+  namespace: envoy-gateway-system
+spec:
+  secretName: envoy-gateway-external-cert
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-prod
+  isCA: false
+  privateKey:
+    algorithm: ECDSA
+    encoding: PKCS8
+    size: 256
+  commonName: "*.${external_domain}"
+  dnsNames:
+    - "*.${external_domain}"
+---
+# Signed by the private CA from resources/labza-ca.yaml.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: envoy-gateway-internal-cert
+  namespace: envoy-gateway-system
+spec:
+  dnsNames:
+    - "*.${internal_domain}"
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: labza-ca
+  privateKey:
+    algorithm: ECDSA
+    encoding: PKCS8
+    size: 256
+  secretName: envoy-gateway-internal-cert
+  usages:
+    - digital signature
+    - key encipherment

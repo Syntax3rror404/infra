@@ -1,15 +1,12 @@
 ---
-# Wires the CrowdSec Envoy bouncer into the EXTERNAL gateway as an
-# ext_authz check. Every request entering envoy-gateway-external is checked
-# against the bouncer's cached CrowdSec decisions before it reaches an app.
+# Every request to the external gateway is first checked by the CrowdSec bouncer
+# (flux/apps/crowdsec/bouncer.yaml) via ext_authz. Operations: docs/crowdsec.md
 #
-# failOpen: true  -> if the bouncer is down, requests PASS (fail-safe).
-#                    Prevents CrowdSec from taking down all external services.
+# failOpen: with no working bouncer requests PASS, banned IPs included. Chosen so
+# CrowdSec can never take down all external services.
 #
-# NOTE: this attaches at the GATEWAY level so routes without a dedicated
-# OAuth/JWT SecurityPolicy still get CrowdSec remediation. Routes that do have
-# their own SecurityPolicy must set mergeType: StrategicMerge so those auth
-# policies are combined with this gateway-level ext_authz policy.
+# A route with its own SecurityPolicy MUST set mergeType: StrategicMerge.
+# Without it the route policy replaces this one and the route is unprotected.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:

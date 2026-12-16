@@ -4,5 +4,10 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - secret.yaml
-  - release.yaml
-  - bouncer.yaml
+  - release.yaml # how the CrowdSec pods run
+  - bouncer.yaml # asked by Envoy per request, forwards to the WAF
+# Parts of the values in release.yaml, split out by topic. Kustomize drops keys set
+# to null in a patch, so `cpu: null` has to stay in release.yaml.
+patches:
+  - path: detection.yaml # log-based scenarios, whitelists, ban durations
+  - path: waf.yaml # WAF rules and bot detection

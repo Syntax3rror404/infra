@@ -1,4 +1,5 @@
 ---
+# Web UI of the Vodafone router.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: Backend
 metadata:
@@ -31,6 +32,7 @@ spec:
           kind: Backend
           name: vodafone-router
 ---
+# Keycloak login, and only for members of the group /vodafone.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:

@@ -1,4 +1,7 @@
 ---
+# Public access to the Kubernetes API at k8s.${external_domain}. Only requests
+# with a valid Keycloak JWT reach the apiserver, which then applies RBAC.
+#
 # Allow HTTPRoute in kube-system to reference the kubernetes Service in default
 apiVersion: gateway.networking.k8s.io/v1
 kind: ReferenceGrant
@@ -7,13 +10,13 @@ metadata:
   namespace: default
 spec:
   from:
-  - group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    namespace: kube-system
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: kube-system
   to:
-  - group: ""
-    kind: Service
-    name: kubernetes
+    - group: ""
+      kind: Service
+      name: kubernetes
 ---
 # Trust the cluster CA when Envoy connects to the kube-apiserver backend
 apiVersion: gateway.networking.k8s.io/v1
@@ -23,15 +26,15 @@ metadata:
   namespace: default
 spec:
   targetRefs:
-  - group: ""
-    kind: Service
-    name: kubernetes
-    sectionName: https
+    - group: ""
+      kind: Service
+      name: kubernetes
+      sectionName: https
   validation:
     caCertificateRefs:
-    - group: ""
-      kind: ConfigMap
-      name: kube-root-ca.crt
+      - group: ""
+        kind: ConfigMap
+        name: kube-root-ca.crt
     hostname: kubernetes.default.svc.cluster.local
 ---
 # Use same protocol as client so HTTP/1.1 Upgrade (WebSocket/exec/port-forward) passes through
@@ -42,9 +45,9 @@ metadata:
   namespace: kube-system
 spec:
   targetRefs:
-  - group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    name: kube-apiserver
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: kube-apiserver
   useClientProtocol: true
 ---
 # Route to the kube-apiserver
@@ -55,15 +58,15 @@ metadata:
   namespace: kube-system
 spec:
   parentRefs:
-  - name: envoy-gateway-external
-    namespace: envoy-gateway-system
+    - name: envoy-gateway-external
+      namespace: envoy-gateway-system
   hostnames:
-  - k8s.${external_domain}
+    - k8s.${external_domain}
   rules:
-  - backendRefs:
-    - name: kubernetes
-      namespace: default
-      port: 443
+    - backendRefs:
+        - name: kubernetes
+          namespace: default
+          port: 443
 ---
 # Block all requests without a valid Keycloak JWT — unauthenticated traffic never reaches the apiserver
 apiVersion: gateway.envoyproxy.io/v1alpha1
@@ -74,14 +77,14 @@ metadata:
 spec:
   mergeType: StrategicMerge
   targetRefs:
-  - group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    name: kube-apiserver
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: kube-apiserver
   jwt:
     providers:
-    - name: keycloak
-      issuer: "https://auth.${external_domain}/realms/${keycloak_realm}"
-      audiences:
-      - kubernetes
-      remoteJWKS:
-        uri: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/certs"
+      - name: keycloak
+        issuer: "https://auth.${external_domain}/realms/${keycloak_realm}"
+        audiences:
+          - kubernetes
+        remoteJWKS:
+          uri: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/certs"

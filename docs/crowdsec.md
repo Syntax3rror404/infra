@@ -24,17 +24,23 @@ crowdsec-agent (DaemonSet)  ──▶  crowdsec-lapi (crowdsec-service:8080)
 |---|---|---|
 | `crowdsec-agent` | DaemonSet, 3× | liest die Envoy-Zugriffslogs des **eigenen Nodes**, wertet Szenarien aus |
 | `crowdsec-lapi` | Deployment, 1× | speichert Entscheidungen, zieht die Community-Blockliste |
-| `crowdsec-envoy-bouncer` | Deployment, 1× | gRPC-`ext_authz`-Dienst, den Envoy pro Request fragt |
+| `crowdsec-envoy-bouncer` | Deployment, 2× | gRPC-`ext_authz`-Dienst, den Envoy pro Request fragt |
+| `crowdsec-appsec` | Deployment, 1× | WAF und Bot-Erkennung, vom Bouncer gefragt, nur für Keycloak |
 
 **Wichtig:** Der Agent liest nur die Logs seines eigenen Nodes. Für den
 externen Gateway ist also nur der Agent relevant, der auf demselben Node läuft
 wie der Envoy-Pod. Bei fast allen Analysen muss man den passenden erwischen —
 siehe [Den richtigen Agent finden](#den-richtigen-agent-finden).
 
-Konfiguration: `flux/apps/crowdsec/release.yaml` (Agent, LAPI, Szenarien,
-Whitelists), `flux/apps/crowdsec/bouncer.yaml` (Bouncer),
-`flux/clusters/tokamak/resources/crowdsec-securitypolicy.yaml` (Anbindung ans
-Gateway).
+Konfiguration:
+
+| Datei | Inhalt |
+|---|---|
+| `flux/apps/crowdsec/release.yaml` | wie die Pods laufen: Chart, Speicher, Ressourcen |
+| `flux/apps/crowdsec/detection.yaml` | was erkannt wird: Szenarien, Whitelists, Sperrdauer |
+| `flux/apps/crowdsec/waf.yaml` | WAF-Regeln und Bot-Erkennung |
+| `flux/apps/crowdsec/bouncer.yaml` | Bouncer, und welche Hosts durch die WAF gehen |
+| `flux/clusters/tokamak/gateway/crowdsec-policy.yaml` | Anbindung ans Gateway |
 
 Die `SecurityPolicy` hängt am **Gateway**, nicht an einer Route — jeder Request
 über den externen Gateway wird also geprüft. Sie steht auf `failOpen: true`:
@@ -108,14 +114,14 @@ Browser-Tab —, produziert im Sekundentakt neue Fehlerantworten. Der Agent lies
 sie, wertet sie als Scan, erneuert die Sperre. Beobachtet: **11 Events in einer
 einzigen Sekunde**, alle 403 auf harmlose Pfade wie `/status.php`.
 
-Dagegen laufen die Whitelists in `flux/apps/crowdsec/release.yaml` unter
+Dagegen laufen die Whitelists in `flux/apps/crowdsec/detection.yaml` unter
 `config.parsers.s02-enrich`:
 
 | Whitelist | Nimmt aus |
 |---|---|
-| `custom/nextcloud-dav-whitelist` | ext_authz-Blockseiten (403) und fehlgeschlagene WebDAV-Uploads (PUT/MKCOL/MOVE 404) |
+| `custom/nextcloud-dav-whitelist` | ext_authz-Blockseiten (403) und angemeldeten WebDAV-Verkehr (alles außer 401) |
 | `custom/coraza-block-whitelist` | Blockaden der WAF selbst |
-| `custom/kube-apiserver-whitelist` | erfolgreicher, JWT-authentifizierter API-Verkehr |
+| `custom/kube-apiserver-whitelist` | JWT-authentifizierter API-Verkehr (alles außer 401) |
 
 Die Unterscheidung läuft über Envoy-Metadaten, nicht über den Statuscode:
 
@@ -347,6 +353,6 @@ done
 
 ## Verweise
 
-* Konfiguration: `flux/apps/crowdsec/release.yaml`, `flux/apps/crowdsec/bouncer.yaml`
-* Gateway-Anbindung: `flux/clusters/tokamak/resources/crowdsec-securitypolicy.yaml`
+* Konfiguration: `flux/apps/crowdsec/`
+* Gateway-Anbindung: `flux/clusters/tokamak/gateway/crowdsec-policy.yaml`
 * WAF daneben: `docs/coraza.md`

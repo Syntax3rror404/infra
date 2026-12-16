@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ../policies
   - ../terraform
+  - ../gateway
   - labza-ca.yaml
   #- letsencrypt-prod-ca.yaml
   - cilium-crs.yaml
@@ -12,14 +13,6 @@ resources:
   # - mariadb-galera-prod.yaml
   - mariadb-prod.yaml
   - pgsql-prod.yaml
-  - envoy-gateway.yaml
-  - gateway-external.yaml
-  - vodafone-proxy.yaml
-  - pve-proxy.yaml
-  - gateway-internal.yaml
-  - gateway-kubernetes-api.yaml
-  - crowdsec-securitypolicy.yaml
-  - coraza-waf.yaml
   - grafana-dashboard-talos.yaml
   - renovate.yaml
   - rbac.yaml

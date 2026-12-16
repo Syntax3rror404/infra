@@ -2,7 +2,7 @@
 # Community Envoy remediation component (NOT first-party CrowdSec).
 # Acts as a gRPC ext_authz service: Envoy asks it per request whether the
 # client IP has an active CrowdSec ban. Referenced from the SecurityPolicy
-# in flux/clusters/tokamak/resources/crowdsec-securitypolicy.yaml.
+# in flux/clusters/tokamak/gateway/crowdsec-policy.yaml.
 # Docs: https://docs.crowdsec.net/u/bouncers/envoy/
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository

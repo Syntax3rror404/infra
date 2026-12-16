@@ -1,0 +1,25 @@
+---
+# Everything around the Envoy gateways. Included by ../resources.
+# Some routes are defined with their app instead:
+#   by its Helm chart  keycloak, harbor, openbao, grafana, kubedactyl,
+#                      talos-commander
+#   by hand            tekton-dashboard (resources/tekton-config.yaml)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - gateway.yaml
+  - certificates.yaml
+  # Protection of the external gateway
+  - crowdsec-policy.yaml
+  - coraza-waf.yaml
+  # Public routes, one file per app
+  - external/nextcloud.yaml
+  - external/snipeit.yaml
+  - external/pve.yaml
+  - external/vodafone.yaml
+  - external/kube-apiserver.yaml
+  # WireGuard-only routes, one file per app
+  - internal/hubble.yaml
+  - internal/forgejo.yaml
+  - internal/garage.yaml
+  - internal/garage-ui.yaml
