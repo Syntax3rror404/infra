@@ -1,0 +1,334 @@
+/*
+ * MOG Lab account console: header, menu and content as glass sheets floating
+ * over the still block field. Colours and font come from tokens.css.
+ */
+
+:root {
+  --mog-sheet: color-mix(in srgb, var(--mog-glass) 80%, transparent);
+  --mog-hairline: color-mix(in srgb, var(--mog-ink) 14%, transparent);
+  --mog-hover: color-mix(in srgb, var(--mog-ink) 7%, transparent);
+  --mog-gap: 1rem;
+}
+
+body {
+  background: var(--mog-bg);
+  color: var(--mog-ink);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: var(--mog-artwork) no-repeat center / cover;
+}
+
+.keycloak__loading-container {
+  background: none;
+  color: var(--mog-ink);
+}
+
+.pf-v5-c-spinner {
+  --pf-v5-c-spinner--Color: var(--mog-accent);
+}
+
+/* ---------- Sheets ---------- */
+
+.pf-v5-c-page {
+  --pf-v5-c-page--BackgroundColor: transparent;
+  gap: var(--mog-gap);
+  padding: var(--mog-gap);
+  box-sizing: border-box;
+  background: none;
+}
+
+.pf-v5-c-masthead,
+.pf-v5-c-page__sidebar,
+.pf-v5-c-page__main {
+  border: 1px solid color-mix(in srgb, white 22%, transparent);
+  border-radius: 24px;
+  background: var(--mog-sheet);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: 0 20px 50px -24px rgb(20 13 6 / 0.5);
+}
+
+.pf-v5-c-page__main-section,
+.pf-v5-c-page__main-section.pf-m-light {
+  --pf-v5-c-page__main-section--BackgroundColor: transparent;
+  padding: 2rem 2.25rem 0;
+  background: none;
+}
+
+.pf-v5-c-page__main-section:last-child {
+  padding-bottom: 2.25rem;
+}
+
+/* ---------- Header ---------- */
+
+.pf-v5-c-masthead {
+  --pf-v5-c-masthead--BackgroundColor: transparent;
+  --pf-v5-c-masthead--m-display-inline__content--MinHeight: 4rem;
+  color: var(--mog-ink);
+  /* Keep the user menu above the sheets below. */
+  z-index: 300;
+}
+
+.pf-v5-c-masthead .pf-v5-c-toolbar,
+.pf-v5-c-masthead .pf-v5-c-toolbar__content {
+  --pf-v5-c-toolbar--BackgroundColor: transparent;
+  background: none;
+}
+
+.pf-v5-c-masthead .pf-v5-c-button.pf-m-plain {
+  color: var(--mog-ink);
+}
+
+.pf-v5-c-masthead__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--mog-ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pf-v5-c-masthead__brand img {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+.pf-v5-c-masthead__brand::after {
+  content: "MOG Lab";
+}
+
+.pf-v5-c-menu-toggle {
+  border: 1px solid var(--mog-line);
+  border-radius: 12px;
+  background: var(--mog-field);
+  color: var(--mog-ink);
+}
+
+.pf-v5-c-menu-toggle.pf-m-plain {
+  border: 0;
+  background: none;
+}
+
+.pf-v5-c-menu-toggle::before,
+.pf-v5-c-menu-toggle::after {
+  border: 0 !important;
+}
+
+.pf-v5-c-menu {
+  --pf-v5-c-menu--BackgroundColor: var(--mog-field-solid);
+  overflow: hidden;
+  border: 1px solid var(--mog-hairline);
+  border-radius: 14px;
+}
+
+/* ---------- Menu ---------- */
+
+.pf-v5-c-page__sidebar {
+  --pf-v5-c-page__sidebar--BackgroundColor: transparent;
+  overflow: hidden auto;
+}
+
+.pf-v5-c-page__sidebar-body {
+  padding: 0.75rem;
+}
+
+.pf-v5-c-nav__item::before,
+.pf-v5-c-nav__link::before,
+.pf-v5-c-nav__link::after {
+  display: none;
+}
+
+.pf-v5-c-nav__link {
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: none;
+  color: var(--mog-ink-soft);
+  font-size: 0.875rem;
+}
+
+.pf-v5-c-nav__link:hover {
+  background: var(--mog-hover);
+  color: var(--mog-ink);
+}
+
+.pf-v5-c-nav__link.pf-m-current {
+  background: var(--mog-button);
+  color: var(--mog-on-button);
+  font-weight: 600;
+}
+
+/* ---------- Content ---------- */
+
+.pf-v5-c-page__main .pf-v5-c-title {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.pf-v5-c-content h1 {
+  font-size: 1.75rem;
+}
+
+.pf-v5-c-page__main,
+.pf-v5-c-content p {
+  color: var(--mog-ink);
+  font-size: 0.875rem;
+}
+
+.pf-v5-c-content p {
+  color: var(--mog-ink-soft);
+}
+
+.pf-v5-c-data-list,
+.pf-v5-c-data-list__item,
+.pf-v5-c-panel,
+.pf-v5-c-card {
+  --pf-v5-c-data-list__item--BackgroundColor: transparent;
+  border-color: var(--mog-hairline);
+  background: none;
+}
+
+.pf-v5-c-page__main .pf-v5-c-data-list {
+  border-top: 1px solid var(--mog-hairline);
+  font-size: 0.875rem;
+}
+
+.pf-v5-c-page__main .pf-v5-c-data-list__item {
+  border-bottom: 1px solid var(--mog-hairline);
+}
+
+.pf-v5-c-data-list__expandable-content {
+  border: 0;
+  background: none;
+}
+
+/* ---------- Controls ---------- */
+
+.pf-v5-c-button:is(.pf-m-primary, .pf-m-secondary, .pf-m-danger) {
+  padding: 0.5rem 1.125rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pf-v5-c-button:is(.pf-m-primary, .pf-m-secondary, .pf-m-danger)::after {
+  border: 0;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  background: var(--mog-button);
+  color: var(--mog-on-button);
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background: var(--mog-button-hover);
+}
+
+.pf-v5-c-button.pf-m-secondary {
+  border: 1px solid var(--mog-line);
+  color: var(--mog-ink);
+}
+
+.pf-v5-c-button.pf-m-secondary:hover {
+  border-color: var(--mog-ink);
+}
+
+.pf-v5-c-button.pf-m-link {
+  color: var(--mog-accent-strong);
+  font-size: inherit;
+}
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: var(--mog-field);
+  --pf-v5-c-form-control--Color: var(--mog-ink);
+  align-items: center;
+  min-height: 3rem;
+  overflow: hidden;
+  border: 1px solid var(--mog-line);
+  border-radius: 14px;
+  background: var(--mog-field);
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  border: 0 !important;
+}
+
+.pf-v5-c-form-control > :is(input, select, textarea) {
+  min-height: 3rem;
+  padding-inline: 1rem;
+  outline: 0;
+}
+
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--mog-accent);
+  box-shadow: 0 0 0 2px var(--mog-accent);
+}
+
+:is(a, button):focus-visible {
+  outline: 2px solid var(--mog-accent);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-modal-box {
+  --pf-v5-c-modal-box--BackgroundColor: var(--mog-field-solid);
+  border-radius: 24px;
+}
+
+/* ---------- Below 1200px the menu slides over the content ---------- */
+
+@media (max-width: 1199px) {
+  .pf-v5-c-page {
+    --mog-gap: 0.625rem;
+  }
+
+  .pf-v5-c-page__sidebar {
+    background: var(--mog-field-solid);
+  }
+
+  /* Closed, the menu sits just outside the page; its edge must not show. */
+  .pf-v5-c-page__sidebar.pf-m-collapsed {
+    visibility: hidden;
+  }
+
+  .pf-v5-c-page__main-section,
+  .pf-v5-c-page__main-section.pf-m-light {
+    padding: 1.5rem 1.25rem 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .pf-v5-c-masthead.pf-v5-c-masthead {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 1rem;
+  }
+
+  .pf-v5-c-masthead__brand {
+    flex: none;
+    padding: 0;
+    border: 0;
+  }
+
+  .pf-v5-c-masthead__brand::before {
+    display: none;
+  }
+
+  .pf-v5-c-masthead__content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Rows are stacked here, so column names no longer line up with anything. */
+  #applications-list-header {
+    display: none;
+  }
+}

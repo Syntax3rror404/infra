@@ -1,0 +1,75 @@
+/* Font, colours and PatternFly mapping shared by the login and account themes. */
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+/* ---------- Tokens ---------- */
+
+:root {
+  --mog-bg: #e9e7e4;
+  --mog-glass: #f8f6f3;
+  --mog-glass-strength: 0.55;
+  --mog-field: rgb(255 255 255 / 0.72);
+  --mog-field-solid: #ffffff;
+  --mog-ink: #1e1a16;
+  --mog-ink-soft: #4a433c;
+  --mog-line: #7d746a;
+  --mog-accent: #a64b00;
+  --mog-accent-strong: #7c3700;
+  --mog-button: #f4811a;
+  --mog-button-hover: #ff9a42;
+  --mog-on-button: #1f0f00;
+  --mog-danger: #b3141f;
+  --mog-block-top: #fcfbfa;
+  --mog-block-left: #cfcac4;
+  --mog-block-right: #e2deda;
+  --mog-block-lit: #e56f06;
+  --mog-block-error: #d3122c;
+  --mog-artwork: url("../img/blocks-light.svg");
+  --mog-radius: 14px;
+}
+
+:root.pf-v5-theme-dark {
+  --mog-bg: #1a1715;
+  --mog-glass: #15120f;
+  --mog-glass-strength: 0.48;
+  --mog-field: rgb(14 11 8 / 0.42);
+  --mog-field-solid: #2a2622;
+  --mog-ink: #f6f1ea;
+  --mog-ink-soft: #d3cabf;
+  --mog-line: #9a8f82;
+  --mog-accent: #ff9638;
+  --mog-accent-strong: #ffc48a;
+  --mog-button: #f4811a;
+  --mog-button-hover: #ff9a42;
+  --mog-on-button: #1f0f00;
+  --mog-danger: #ffb3ae;
+  --mog-block-top: #3b3632;
+  --mog-block-left: #25211e;
+  --mog-block-right: #2f2a26;
+  --mog-block-lit: #ec7405;
+  --mog-block-error: #f5173a;
+  --mog-artwork: url("../img/blocks-dark.svg");
+}
+
+/* PatternFly picks these up, so pages not styled below still match. */
+:root,
+:root.pf-v5-theme-dark {
+  --pf-v5-global--FontFamily--text: "JetBrains Mono", ui-monospace, monospace;
+  --pf-v5-global--FontFamily--heading: "JetBrains Mono", ui-monospace, monospace;
+  --pf-v5-global--Color--100: var(--mog-ink);
+  --pf-v5-global--Color--200: var(--mog-ink-soft);
+  --pf-v5-global--BackgroundColor--100: var(--mog-bg);
+  --pf-v5-global--BorderColor--100: var(--mog-line);
+  --pf-v5-global--BorderColor--200: var(--mog-line);
+  --pf-v5-global--primary-color--100: var(--mog-accent);
+  --pf-v5-global--primary-color--200: var(--mog-accent-strong);
+  --pf-v5-global--active-color--100: var(--mog-accent);
+  --pf-v5-global--link--Color: var(--mog-accent);
+  --pf-v5-global--link--Color--hover: var(--mog-accent-strong);
+  --pf-v5-global--danger-color--100: var(--mog-danger);
+}

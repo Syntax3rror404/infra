@@ -1,0 +1,8 @@
+---
+# Lets kustomize write the hashed ConfigMap name into the Helm values.
+nameReference:
+  - kind: ConfigMap
+    version: v1
+    fieldSpecs:
+      - path: spec/values/volumes/configMap/name
+        kind: HelmRelease

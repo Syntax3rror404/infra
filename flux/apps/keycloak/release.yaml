@@ -25,3 +25,33 @@ spec:
     kind: OCIRepository
     name: keycloak
     namespace: keycloak
+  values:
+    volumes:
+      - name: theme-mog
+        configMap:
+          name: keycloak-theme-mog
+          # Files from themes/mog/shared are mounted into both theme types.
+          items:
+            - { key: login-theme.properties, path: login/theme.properties }
+            - { key: login-messages_de.properties, path: login/messages/messages_de.properties }
+            - { key: login-messages_en.properties, path: login/messages/messages_en.properties }
+            - { key: login.css, path: login/resources/css/login.css }
+            - { key: blocks.js, path: login/resources/js/blocks.js }
+            - { key: account-theme.properties, path: account/theme.properties }
+            - { key: account.css, path: account/resources/css/account.css }
+            - { key: tokens.css, path: login/resources/css/tokens.css }
+            - { key: tokens.css, path: account/resources/css/tokens.css }
+            - { key: blocks-dark.svg, path: login/resources/img/blocks-dark.svg }
+            - { key: blocks-dark.svg, path: account/resources/img/blocks-dark.svg }
+            - { key: blocks-light.svg, path: login/resources/img/blocks-light.svg }
+            - { key: blocks-light.svg, path: account/resources/img/blocks-light.svg }
+            - { key: mark.svg, path: login/resources/img/mark.svg }
+            - { key: mark.svg, path: account/resources/img/mark.svg }
+            - { key: jetbrains-mono-latin.woff2, path: login/resources/fonts/jetbrains-mono-latin.woff2 }
+            - { key: jetbrains-mono-latin.woff2, path: account/resources/fonts/jetbrains-mono-latin.woff2 }
+            - { key: OFL.txt, path: login/resources/fonts/OFL.txt }
+            - { key: OFL.txt, path: account/resources/fonts/OFL.txt }
+    volumeMounts:
+      - name: theme-mog
+        mountPath: /opt/keycloak/themes/mog
+        readOnly: true

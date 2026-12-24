@@ -4,3 +4,30 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - release.yaml
+
+# Login and account console theme, mounted by release.yaml. The name carries a content hash, so any
+# change to the theme rolls the pod; Keycloak caches themes until it restarts.
+configMapGenerator:
+  - name: keycloak-theme-mog
+    namespace: keycloak
+    files:
+      - login-theme.properties=themes/mog/login/theme.properties
+      - login-messages_de.properties=themes/mog/login/messages/messages_de.properties
+      - login-messages_en.properties=themes/mog/login/messages/messages_en.properties
+      - login.css=themes/mog/login/resources/css/login.css
+      - blocks.js=themes/mog/login/resources/js/blocks.js
+      - account-theme.properties=themes/mog/account/theme.properties
+      - account.css=themes/mog/account/resources/css/account.css
+      - tokens.css=themes/mog/shared/css/tokens.css
+      - blocks-dark.svg=themes/mog/shared/img/blocks-dark.svg
+      - blocks-light.svg=themes/mog/shared/img/blocks-light.svg
+      - mark.svg=themes/mog/shared/img/mark.svg
+      - jetbrains-mono-latin.woff2=themes/mog/shared/fonts/jetbrains-mono-latin.woff2
+      - OFL.txt=themes/mog/shared/fonts/OFL.txt
+    options:
+      annotations:
+        # Theme files are not templates; keep Flux from expanding ${...} in them.
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+
+configurations:
+  - kustomizeconfig.yaml

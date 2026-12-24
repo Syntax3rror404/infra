@@ -1,0 +1,418 @@
+/*
+ * MOG Lab login theme.
+ *
+ * A centred glass panel on top of a full-screen animated block field.
+ * js/blocks.js draws both; the still fallback uses blocks-*.svg and
+ * backdrop-filter. Colours and font come from tokens.css.
+ */
+
+/* ---------- Page ---------- */
+
+.login-pf body {
+  background: var(--mog-bg);
+  color: var(--mog-ink);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  min-height: 100dvh;
+  height: auto;
+}
+
+.login-pf body::before {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  background: var(--mog-artwork) no-repeat center / cover;
+  pointer-events: none;
+}
+
+/* blocks.js replaces the still image with a live one. */
+.mog-live body::before {
+  display: none;
+}
+
+#mog-blocks {
+  position: fixed;
+  z-index: 0;
+  inset: 0 0 auto;
+  width: 100%;
+  /* Large viewport, so the field does not jump when mobile toolbars collapse. */
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  animation: mog-appear 0.5s ease-out;
+}
+
+@keyframes mog-appear {
+  from { opacity: 0; }
+}
+
+/* Cross-fade between the steps of a login instead of a hard page swap. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+.pf-v5-c-login {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template: none / minmax(0, 30rem);
+  place-content: center;
+  min-height: 100dvh;
+  padding: 2rem 1rem;
+  box-sizing: border-box;
+  background: none;
+}
+
+.pf-v5-c-login__container {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 3rem;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 36px;
+  background: color-mix(in srgb, var(--mog-glass) 70%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 30px 70px -20px rgb(20 13 6 / 0.5), 0 2px 10px rgb(20 13 6 / 0.12);
+}
+
+/* The canvas already contains the glass. */
+.mog-live .pf-v5-c-login__container {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- Wordmark ---------- */
+
+.pf-v5-c-login__header {
+  padding: 0;
+  margin: 0;
+}
+
+#kc-header-wrapper {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--mog-ink) !important;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.75rem;
+  text-align: start;
+  text-transform: none;
+}
+
+#kc-header-wrapper::before {
+  content: "";
+  flex: none;
+  width: 1.625rem;
+  height: 1.625rem;
+  background: url("../img/mark.svg") no-repeat center / contain;
+}
+
+/* ---------- Content column ---------- */
+
+.pf-v5-c-login__main {
+  margin: 0;
+  padding: 2.75rem 0 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pf-v5-c-login__main-header,
+div.pf-v5-c-login__main-header:has(.pf-v5-c-login__main-header-utilities) {
+  display: block;
+  padding: 0 0 2rem;
+  border: 0;
+}
+
+/* Language menu: top right, level with the wordmark. */
+.pf-v5-c-login__main-header-utilities {
+  position: absolute;
+  top: 2.625rem;
+  right: 3rem;
+}
+
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control,
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control > select {
+  min-height: 2.5rem;
+  font-size: 0.8125rem;
+}
+
+#kc-page-title {
+  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+  padding: 0;
+}
+
+.pf-v5-c-login__main-footer-band {
+  padding: 1.5rem 0 0;
+  background: none;
+  text-align: start;
+}
+
+.pf-v5-c-form {
+  --pf-v5-c-form--GridGap: 1.625rem;
+}
+
+.pf-v5-c-form__group-label {
+  padding-bottom: 0.5rem !important;
+}
+
+.pf-v5-c-form__helper-text {
+  margin-top: 0.875rem;
+}
+
+.pf-v5-c-form__label-text {
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+/* ---------- Fields ---------- */
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: var(--mog-field);
+  --pf-v5-c-form-control--Color: var(--mog-ink);
+  min-height: 3.25rem;
+  align-items: center;
+  border: 1px solid var(--mog-line);
+  border-radius: var(--mog-radius);
+  background: var(--mog-field);
+  overflow: hidden;
+}
+
+/* PatternFly draws its borders with pseudo elements. */
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-button::after,
+.pf-v5-c-input-group__item .pf-v5-c-button.pf-m-control::before {
+  border: 0 !important;
+}
+
+.pf-v5-c-form-control > :is(input, select, textarea) {
+  min-height: 3.25rem;
+  padding-inline: 1.125rem;
+  font-size: 1rem;
+  outline: 0;
+}
+
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--mog-accent);
+  box-shadow: 0 0 0 2px var(--mog-accent);
+}
+
+.pf-v5-c-form-control.pf-m-error {
+  border-color: var(--mog-danger);
+}
+
+/* Keep the browser's autofill from painting fields pale blue. */
+.pf-v5-c-form-control > input:-webkit-autofill {
+  -webkit-text-fill-color: var(--mog-ink);
+  box-shadow: inset 0 0 0 100px var(--mog-field-solid);
+  caret-color: var(--mog-ink);
+}
+
+/* Input plus attached button (show password, restart login) as one field. */
+.pf-v5-c-input-group {
+  border: 1px solid var(--mog-line);
+  border-radius: var(--mog-radius);
+  background: var(--mog-field);
+}
+
+.pf-v5-c-input-group:has(input:focus) {
+  border-color: var(--mog-accent);
+  box-shadow: 0 0 0 2px var(--mog-accent);
+}
+
+.pf-v5-c-input-group:has(.pf-m-error) {
+  border-color: var(--mog-danger);
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control,
+.pf-v5-c-input-group .pf-v5-c-form-control:focus-within {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  min-width: 3rem;
+  height: 100%;
+  background: none;
+  color: var(--mog-ink-soft);
+}
+
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control:hover {
+  color: var(--mog-ink);
+}
+
+label.pf-v5-c-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pf-v5-c-check__input {
+  flex: none;
+  align-self: center;
+  margin: 0;
+  translate: none;
+  transform: none;
+}
+
+/* "Remember me" and "Forgot password?": wrap as whole phrases, not mid-phrase. */
+.pf-v5-c-form__helper-text > .pf-v5-c-helper-text:has(.pf-v5-c-check) {
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  white-space: nowrap;
+}
+
+.pf-v5-c-check__input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--mog-accent);
+}
+
+.pf-v5-c-check__label,
+.pf-v5-c-helper-text__item-text {
+  font-size: 0.8125rem;
+}
+
+/* ---------- Buttons and links ---------- */
+
+.pf-v5-c-button:is(.pf-m-primary, .pf-m-secondary, .pf-m-tertiary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  border-radius: var(--mog-radius);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  background: var(--mog-button);
+  color: var(--mog-on-button);
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background: var(--mog-button-hover);
+  color: var(--mog-on-button);
+}
+
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary) {
+  border: 1px solid var(--mog-line);
+  background: transparent;
+  color: var(--mog-ink);
+}
+
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary):hover {
+  border-color: var(--mog-ink);
+  color: var(--mog-ink);
+}
+
+.pf-v5-c-button.pf-m-block {
+  width: 100%;
+}
+
+/* The parent only sets this gap from tablet width up. */
+.pf-v5-c-button.pf-v5-u-mt-md-on-md {
+  margin-top: 1.125rem;
+}
+
+.login-pf a:not(.pf-v5-c-button) {
+  color: var(--mog-accent-strong);
+  text-underline-offset: 0.2em;
+}
+
+.login-pf :is(a, button, [role="button"], .pf-v5-c-check__input):focus-visible {
+  outline: 2px solid var(--mog-accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Messages, lists, codes ---------- */
+
+.pf-v5-c-login__main-body {
+  font-size: 0.875rem;
+}
+
+.pf-v5-c-alert.pf-m-inline {
+  border: 1px solid var(--mog-line);
+  border-radius: var(--mog-radius);
+  background: var(--mog-field);
+}
+
+.pf-v5-c-alert.pf-m-inline .pf-v5-c-alert__title {
+  color: var(--mog-ink);
+}
+
+.pf-v5-c-alert.pf-m-inline.pf-m-danger {
+  border-color: var(--mog-danger);
+}
+
+.kc-feedback-text {
+  font-weight: 500;
+}
+
+.pf-v5-c-helper-text__item-text.pf-m-error {
+  color: var(--mog-danger);
+}
+
+.pf-v5-c-data-list,
+.pf-v5-c-data-list__item,
+.pf-v5-c-tile {
+  background: var(--mog-field);
+}
+
+.pf-v5-c-data-list,
+.pf-v5-c-tile {
+  border: 1px solid var(--mog-line);
+  border-radius: var(--mog-radius);
+}
+
+/* Scanners need dark modules on a light quiet zone in both colour schemes. */
+.kc-qr-code img {
+  padding: 0.75rem;
+  border: 0;
+  border-radius: var(--mog-radius);
+  background: #fff;
+  box-shadow: none;
+}
+
+#kc-recovery-codes-list,
+#kc-totp-secret-key {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 480px) {
+  .pf-v5-c-login__container {
+    padding: 2.25rem 1.75rem;
+    border-radius: 32px;
+  }
+
+  .pf-v5-c-login__main {
+    padding-top: 2.25rem;
+  }
+
+  .pf-v5-c-login__main-header-utilities {
+    top: 1.875rem;
+    right: 1.75rem;
+  }
+}
