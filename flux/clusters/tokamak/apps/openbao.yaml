@@ -7,6 +7,10 @@ metadata:
 spec:
   values:
     server:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
       dataStorage:
         storageClass: longhorn-staging
       gateway:
