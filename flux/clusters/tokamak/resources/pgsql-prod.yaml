@@ -17,6 +17,11 @@ spec:
     storageClass: longhorn-prod
     size: 20Gi
 
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+
   managed:
     roles:
 

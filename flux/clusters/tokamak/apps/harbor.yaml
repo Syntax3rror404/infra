@@ -57,20 +57,31 @@ spec:
           memory: 32Mi
         limits:
           memory: 128Mi
+    # The chart reads resources per container for registry and redis,
+    # values directly below registry/redis are silently ignored
     registry:
-      resources:
-        requests:
-          cpu: 20m
-          memory: 64Mi
-        limits:
-          memory: 128Mi
+      registry:
+        resources:
+          requests:
+            cpu: 20m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+      controller:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
     redis:
-      resources:
-        requests:
-          cpu: 10m
-          memory: 16Mi
-        limits:
-          memory: 64Mi
+      internal:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            memory: 64Mi
     trivy:
       resources:
         requests:

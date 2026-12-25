@@ -13,11 +13,45 @@ spec:
     nodeSelector: {}
     tolerations: []
     priorityClassName: system-cluster-critical
+  # Requests for containers that ship without any, based on real usage
   pipeline:
     performance:
       disable-ha: false
+    options:
+      deployments:
+        tekton-pipelines-controller:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: tekton-pipelines-controller
+                    resources:
+                      requests:
+                        cpu: 20m
+                        memory: 192Mi
+        tekton-events-controller:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: tekton-events-controller
+                    resources:
+                      requests:
+                        cpu: 10m
+                        memory: 96Mi
   dashboard:
-    options: {}
+    options:
+      deployments:
+        tekton-dashboard:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: tekton-dashboard
+                    resources:
+                      requests:
+                        cpu: 10m
+                        memory: 64Mi
     readonly: false
   hub:
     options: {}
@@ -32,7 +66,38 @@ spec:
     options: {}
   trigger:
     enable-api-fields: stable
-    options: {}
+    options:
+      deployments:
+        tekton-triggers-controller:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: tekton-triggers-controller
+                    resources:
+                      requests:
+                        cpu: 10m
+                        memory: 96Mi
+        tekton-triggers-core-interceptors:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: tekton-triggers-core-interceptors
+                    resources:
+                      requests:
+                        cpu: 10m
+                        memory: 160Mi
+        tekton-triggers-webhook:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: webhook
+                    resources:
+                      requests:
+                        cpu: 10m
+                        memory: 96Mi
   platforms:
     openshift: {}
     kubernetes:
