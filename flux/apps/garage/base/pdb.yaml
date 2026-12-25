@@ -1,0 +1,13 @@
+---
+# replication_factor is 3, so quorum needs 2 of 3 nodes at all times
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: garage
+  namespace: garage
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: garage
+      app.kubernetes.io/name: garage

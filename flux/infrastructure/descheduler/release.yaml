@@ -53,10 +53,15 @@ spec:
       maxNoOfPodsToEvictPerNode: 5
       maxNoOfPodsToEvictPerNamespace: 10
       profiles:
+        # Restore the placement pods ask for. Never touches pods with a PVC.
         - name: default
           pluginConfig:
             - name: DefaultEvictor
               args:
+                # Only evict pods that fit on another node
+                nodeFit: true
+                # Limits repeated evictions if a pod lands on the wrong node again
+                minPodAge: 30m
                 podProtections:
                   defaultDisabled:
                     - "PodsWithLocalStorage"
@@ -67,9 +72,20 @@ spec:
             - name: RemovePodsViolatingNodeAffinity
               args:
                 nodeAffinityType:
+                  - requiredDuringSchedulingIgnoredDuringExecution
                   - preferredDuringSchedulingIgnoredDuringExecution
-            - name: RemoveDuplicates
+            # Control-plane taint only: cordoned nodes and restarting Cilium agents
+            # also carry NoSchedule taints and must not trigger evictions
+            - name: RemovePodsViolatingNodeTaints
+              args:
+                includedTaints:
+                  - node-role.kubernetes.io/control-plane
+            - name: RemovePodsViolatingInterPodAntiAffinity
             - name: RemovePodsViolatingTopologySpreadConstraint
+              args:
+                constraints:
+                  - DoNotSchedule
+                  - ScheduleAnyway
             - name: LowNodeUtilization
               args:
                 # Nodes below all thresholds are "underutilized" (eviction targets)
@@ -88,8 +104,35 @@ spec:
             deschedule:
               enabled:
                 - RemovePodsViolatingNodeAffinity
+                - RemovePodsViolatingNodeTaints
+                - RemovePodsViolatingInterPodAntiAffinity
+            balance:
+              enabled:
+                - RemovePodsViolatingTopologySpreadConstraint
+                - LowNodeUtilization
+
+        # Spread replicas of the same workload across nodes, including stateful ones
+        # on longhorn-prod (3 volume replicas, so data is already on the other workers).
+        # Single-replica workloads are never affected.
+        - name: spread-replicas
+          pluginConfig:
+            - name: DefaultEvictor
+              args:
+                nodeFit: true
+                minPodAge: 30m
+                podProtections:
+                  defaultDisabled:
+                    - "PodsWithLocalStorage"
+                  extraEnabled:
+                    - "PodsWithPVC"
+                  config:
+                    PodsWithPVC:
+                      protectedStorageClasses:
+                        - name: longhorn
+                        - name: longhorn-staging
+                        - name: longhorn-static
+            - name: RemoveDuplicates
+          plugins:
             balance:
               enabled:
                 - RemoveDuplicates
-                - RemovePodsViolatingTopologySpreadConstraint
-                - LowNodeUtilization
