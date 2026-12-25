@@ -123,7 +123,7 @@ spec:
 
     persistence:
       enabled: true
-      size: 500Gi
+      size: 750Gi
       storageClass: "longhorn-prod"
       accessMode: ReadWriteOnce
 
