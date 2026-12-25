@@ -6,6 +6,15 @@ metadata:
   namespace: monitoring
 spec:
   values:
+    # Talos binds these to 127.0.0.1 (scheduler, controller-manager) or does not
+    # run them as a pod (etcd), so scraping only produces permanent alerts
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeEtcd:
+      enabled: false
+
     vmsingle:
       spec:
         retentionPeriod: "2" # in months
