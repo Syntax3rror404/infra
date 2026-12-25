@@ -32,6 +32,9 @@ spec:
 
     vmagent:
       spec:
+        extraArgs:
+          # kube-apiserver metrics exceed the 16MiB default and get dropped entirely
+          promscrape.maxScrapeSize: 32MiB
         resources:
           requests:
             cpu: 50m
