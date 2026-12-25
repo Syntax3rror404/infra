@@ -67,6 +67,11 @@ spec:
               topologyKey: kubernetes.io/hostname
 
     replicaCount: 2
+
+    # Never evict both replicas at once (descheduler, node drains)
+    podDisruptionBudget:
+      maxUnavailable: 1
+
     k8sAppLabelOverride: "kube-dns"
     service:
       name: kube-dns

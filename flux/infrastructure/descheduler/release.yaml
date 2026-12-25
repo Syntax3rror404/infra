@@ -62,6 +62,12 @@ spec:
                     - "PodsWithLocalStorage"
                   extraEnabled:
                     - "PodsWithPVC"
+            # Move pods back to their preferred nodes (e.g. control planes) once
+            # those are available again after an outage or drain
+            - name: RemovePodsViolatingNodeAffinity
+              args:
+                nodeAffinityType:
+                  - preferredDuringSchedulingIgnoredDuringExecution
             - name: RemoveDuplicates
             - name: RemovePodsViolatingTopologySpreadConstraint
             - name: LowNodeUtilization
@@ -79,6 +85,9 @@ spec:
                   memory: 35
                   pods: 40
           plugins:
+            deschedule:
+              enabled:
+                - RemovePodsViolatingNodeAffinity
             balance:
               enabled:
                 - RemoveDuplicates
