@@ -40,7 +40,7 @@ spec:
 
     # Web UI only. Keycloak login and the git route: gateway/external/forgejo.yaml
     httpRoute:
-      enabled: false
+      enabled: true
       parentRefs:
         - name: envoy-gateway-external
           namespace: envoy-gateway-system
