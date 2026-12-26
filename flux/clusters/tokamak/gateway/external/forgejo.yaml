@@ -2,6 +2,7 @@
 # over HTTPS without it, because git clients cannot follow a browser login.
 #   UI   HTTPRoute "forgejo", created by the Helm chart (apps/forgejo.yaml)
 #   git  HTTPRoute "forgejo-git" below
+#   login page  HTTPRoute "forgejo-login" below, skips Forgejo's own form
 # The git paths are protected by Forgejo itself: REQUIRE_SIGNIN_VIEW and access
 # tokens only, both set in apps/forgejo.yaml.
 ---
@@ -35,6 +36,46 @@ spec:
         - name: forgejo-http
           port: 3000
 ---
+# Forgejo cannot skip its login page, so the gateway sends the browser straight
+# to Forgejo's Keycloak login. Forgejo keeps the page the user wanted in a cookie.
+# Local accounts: /user/login?local=1 shows the form.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: forgejo-login
+  namespace: forgejo
+spec:
+  parentRefs:
+    - name: envoy-gateway-external
+      namespace: envoy-gateway-system
+  hostnames:
+    - git.${external_domain}
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /user/login
+          method: GET
+          queryParams:
+            - name: local
+              value: "1"
+      backendRefs:
+        - name: forgejo-http
+          port: 3000
+    - matches:
+        - path:
+            type: Exact
+            value: /user/login
+          method: GET
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              # Name of the authentication source in Forgejo
+              replaceFullPath: /user/oauth2/auth.${external_domain}
+            statusCode: 302
+---
 # Keycloak login in front of the web UI.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
@@ -47,6 +88,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: forgejo
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: forgejo-login
   oidc:
     provider:
       issuer: "https://auth.${external_domain}/realms/${keycloak_realm}"

@@ -28,6 +28,8 @@ spec:
           SSH_DOMAIN: git.${internal_domain}
           DOMAIN: git.${external_domain}
           LFS_START_SERVER: true
+          # No welcome page, "/" goes straight to the login
+          LANDING_PAGE: login
         # The git paths are public without the Keycloak login in front, see
         # gateway/external/forgejo.yaml
         service:
