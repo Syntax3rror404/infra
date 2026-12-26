@@ -111,6 +111,7 @@ spec:
               && evt.Meta.log_type in ['http_access-log', 'http_error-log']
               && evt.Meta.target_fqdn in [
                 'git.${external_domain}',
+                'kubedactyl.${external_domain}',
                 'pve.${external_domain}',
                 'vodafone.${external_domain}',
                 'wms.${external_domain}'

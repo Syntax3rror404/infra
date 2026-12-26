@@ -19,6 +19,7 @@ resources:
   - external/forgejo.yaml
   - external/pve.yaml
   - external/vodafone.yaml
+  - external/kubedactyl.yaml # only the login
   - external/kube-apiserver.yaml
   # WireGuard-only routes, one file per app
   - internal/hubble.yaml

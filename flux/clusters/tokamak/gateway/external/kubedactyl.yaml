@@ -1,0 +1,26 @@
+---
+# Keycloak login in front of the panel. The HTTPRoute "kubedactyl" comes from its
+# Helm chart, which is installed by hand and not part of this repository.
+# API tokens of the panel therefore only work inside the cluster network.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: kubedactyl
+  namespace: kubedactyl
+  labels:
+    login: keycloak # adds the Keycloak settings, see keycloak-login.yaml
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: kubedactyl
+  oidc:
+    redirectURL: "https://kubedactyl.${external_domain}/oauth2/callback"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sso-oidc-secret
+  namespace: kubedactyl
+stringData:
+  client-secret: "${oauth2_proxy_clientSecret}"
