@@ -39,22 +39,15 @@ kind: SecurityPolicy
 metadata:
   name: vodafone
   namespace: envoy-gateway-system
+  labels:
+    login: keycloak # adds the Keycloak settings, see keycloak-login.yaml
 spec:
-  mergeType: StrategicMerge
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: vodafone
   oidc:
-    provider:
-      issuer: "${keycloak_issuer}"
-      authorizationEndpoint: "${keycloak_issuer}/protocol/openid-connect/auth"
-      tokenEndpoint: "${keycloak_issuer}/protocol/openid-connect/token"
-    clientID: "${oauth2_proxy_clientID}"
-    clientSecret:
-      name: sso-oidc-secret
     redirectURL: "https://vodafone.${external_domain}/oauth2/callback"
-    refreshToken: true
     # Puts the access token into Authorization: Bearer for the jwt filter below,
     # which runs after oauth2 in the chain. Reading it from the cookie instead
     # would need disableTokenEncryption (tokens are encrypted since EG v1.6).

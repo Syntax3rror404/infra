@@ -25,3 +25,9 @@ resources:
   - internal/forgejo.yaml
   - internal/garage.yaml
   - internal/garage-ui.yaml
+patches:
+  # Keycloak login in front of an app
+  - path: keycloak-login.yaml
+    target:
+      kind: SecurityPolicy
+      labelSelector: login=keycloak

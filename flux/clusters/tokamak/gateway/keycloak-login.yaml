@@ -1,0 +1,36 @@
+# Keycloak login for every SecurityPolicy with the label `login: keycloak`, merged
+# in by kustomization.yaml. The policy itself only sets targetRefs and redirectURL.
+# Without the label the policy has no provider and is rejected, so a forgotten
+# label can never publish an app without a login. The namespace of the policy needs
+# the Secret sso-oidc-secret.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: keycloak-login
+spec:
+  # Without this the route loses the CrowdSec check, see crowdsec-policy.yaml
+  mergeType: StrategicMerge
+  oidc:
+    provider:
+      issuer: "${keycloak_issuer}"
+      authorizationEndpoint: "${keycloak_issuer}/protocol/openid-connect/auth"
+      tokenEndpoint: "${keycloak_issuer}/protocol/openid-connect/token"
+    clientID: "${oauth2_proxy_clientID}"
+    clientSecret:
+      name: sso-oidc-secret
+    refreshToken: true
+    # Only a page the user opens is sent to the login, everything else gets a 401.
+    # Safari loads the page icons on every click and without cookies. They all
+    # ended at the login page, where the bot detection counted them and banned the
+    # user (pve on 2026-12-20, git on 2026-12-26).
+    denyRedirect:
+      headers:
+        # Browsers open pages with "Accept: text/html,...". Icons, images, scripts
+        # and background requests of web apps ask for something else.
+        - name: Accept
+          type: RegularExpression
+          value: "([^t]|text/[^h]).*"
+        # In case a browser loads its icons without an Accept header
+        - name: ":path"
+          type: RegularExpression
+          value: "/(favicon|apple-touch-icon)[^/]*"
