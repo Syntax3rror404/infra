@@ -71,6 +71,11 @@ spec:
         enabled: true
         storageClassName: "default"
         size: 5Gi
+      # Runs as root and sets the rights of all files on every start, fsGroup does
+      # the same only when needed.
+      initChownData:
+        enabled: false
       securityContext:
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
