@@ -21,6 +21,9 @@ spec:
     longhornDriver:
       nodeSelector:
         node-role.kubernetes.io/control-plane: ""
+    longhornGlobalManager:
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: ""
 
     persistence:
       defaultClass: false
