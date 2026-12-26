@@ -29,6 +29,18 @@ spec:
     injector:
       enabled: "false"
     server:
+      statefulSet:
+        securityContext:
+          # The chart's defaults plus fsGroupChangePolicy, setting one replaces them all
+          pod:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 1000
+            fsGroup: 1000
+            # Otherwise every start sets the rights of all files again
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
       dataStorage:
         enabled: true
         size: 10Gi

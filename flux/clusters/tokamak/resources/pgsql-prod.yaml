@@ -36,6 +36,17 @@ spec:
       cpu: 50m
       memory: 256Mi
 
+  # The operator's defaults plus fsGroupChangePolicy, setting one replaces them all
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 26
+    runAsGroup: 26
+    fsGroup: 26
+    # Otherwise every start sets the rights of all files again
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+
   managed:
     roles:
 
