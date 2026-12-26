@@ -22,14 +22,23 @@ spec:
           USER: forgejo
           PASSWD: "${forgejo_mariadb_password}"
         server:
-          ROOT_URL: https://git.${internal_domain}
+          # LFS links and the Keycloak callback are built from ROOT_URL, so it
+          # must be the address that works everywhere
+          ROOT_URL: https://git.${external_domain}
           SSH_DOMAIN: git.${internal_domain}
-          DOMAIN: git.${internal_domain}
+          DOMAIN: git.${external_domain}
           LFS_START_SERVER: true
+        # The git paths are public without the Keycloak login in front, see
+        # gateway/external/forgejo.yaml
+        service:
+          REQUIRE_SIGNIN_VIEW: true
+          # Git and API only with access tokens, never with the password
+          ENABLE_BASIC_AUTHENTICATION: false
         # Root fs is read-only, keep LFS objects on the PVC
         lfs:
           PATH: /data/lfs
 
+    # Web UI only. Keycloak login and the git route: gateway/external/forgejo.yaml
     httpRoute:
       enabled: false
       parentRefs:

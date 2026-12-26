@@ -1,0 +1,57 @@
+---
+# Forgejo is reachable from the internet. If it ever gets compromised, it must
+# not reach OpenBao, other databases or the firewall. No internet access either:
+# repository mirrors, imports from GitHub and webhooks need an extra egress rule.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forgejo
+  namespace: forgejo
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: forgejo
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Web UI and git, through both gateways
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - port: 3000
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: mariadb-prod
+      ports:
+        - port: 3306
+          protocol: TCP
+    # Keycloak login. Its public name resolves to the external gateway, and
+    # Cilium checks the port of the Envoy pod behind it, not 443.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-gateway-external
+      ports:
+        - port: 10443
+          protocol: TCP
