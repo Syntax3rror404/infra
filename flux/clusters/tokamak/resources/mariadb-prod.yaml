@@ -51,6 +51,10 @@ spec:
     runAsNonRoot: true
     runAsUser: 999
     runAsGroup: 999
+    # Without it user 999 could not write to a new volume
+    fsGroup: 999
+    # Otherwise every start sets the rights of all files again
+    fsGroupChangePolicy: OnRootMismatch
     seccompProfile:
       type: RuntimeDefault
 
