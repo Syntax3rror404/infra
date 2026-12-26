@@ -1,5 +1,7 @@
 ---
-# This variables will be used as substitutions in the Flux manifests
+# This variables will be used as substitutions in the Flux manifests.
+# Keep the list complete: Flux refuses to apply anything that uses a variable
+# which is not defined here or in the cluster's own cluster-values.yaml.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,18 +10,30 @@ metadata:
 data:
   # Cluster Identity
   cluster_name: "REPLACE_ME"
-  cluster_environment: "REPLACE_ME" # dev, staging, prod
-
-  # Git Configuration
-  git_repository: "https://github.com/Syntax3rror404/infra.git"
-  git_branch: "main"
 
   # Ingress Configuration
   external_domain: "REPLACE_ME"
   internal_domain: "REPLACE_ME"
+
+  # Envoy gateways every route attaches to
+  gateway_namespace: "envoy-gateway-system"
+  gateway_external: "envoy-gateway-external"
+  gateway_internal: "envoy-gateway-internal"
+
+  # Keycloak
+  keycloak_realm: "REPLACE_ME"
+  keycloak_issuer: "REPLACE_ME" # https://auth.<external_domain>/realms/<keycloak_realm>
 
   # Storage Configuration
   default_storage_class: "REPLACE_ME"
 
   # TLS Configuration
   cluster_issuer: "REPLACE_ME"
+
+  # Helm Intervals
+  helm_source_interval: "4h"
+  helm_release_interval: "4h"
+
+  # Databases
+  mariadb_prod: "REPLACE_ME"
+  pgsql_prod_rw: "REPLACE_ME"

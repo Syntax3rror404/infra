@@ -7,18 +7,20 @@ metadata:
 data:
   # Cluster Identity
   cluster_name: "tokamak"
-  cluster_environment: "prod"
-
-  # Git Configuration
-  git_repository: "https://github.com/Syntax3rror404/infra.git"
-  git_branch: "main"
 
   # Ingress Configuration
   external_domain: "menofgaming.de"
   internal_domain: "tokamak.labza"
 
+  # Envoy gateways every route attaches to, defined in gateway/gateway.yaml
+  gateway_namespace: "envoy-gateway-system"
+  gateway_external: "envoy-gateway-external"
+  gateway_internal: "envoy-gateway-internal"
+
   # Keycloak realm referenced by routes, WAF and OIDC proxies
   keycloak_realm: "mog"
+  # Written out because variables cannot contain other variables
+  keycloak_issuer: "https://auth.menofgaming.de/realms/mog"
 
   # Storage Configuration
   default_storage_class: "longhorn"

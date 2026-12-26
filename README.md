@@ -12,7 +12,7 @@ flux/
 │   ├── base/               Flux Kustomizations shared by every cluster
 │   └── tokamak/
 │       ├── flux-instance.yaml    entry point: what Flux syncs
-│       ├── cluster-values.yaml   domains, storage class, intervals
+│       ├── cluster-values.yaml   domains, gateways, Keycloak, storage class, ...
 │       ├── cluster-secrets.yaml  which secrets are read from OpenBao
 │       ├── apps/                 enabled apps and their settings here
 │       ├── gateway/              Envoy gateways, routes, WAF, CrowdSec
