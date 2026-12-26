@@ -15,6 +15,32 @@ spec:
     kubeEtcd:
       enabled: false
 
+    # The API servers send three quarters of all samples. No rule or dashboard uses these histograms.
+    # Helm replaces lists as a whole, so the other fields repeat the chart defaults.
+    kubeApiServer:
+      vmScrape:
+        spec:
+          endpoints:
+            - bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+              port: https
+              scheme: https
+              tlsConfig:
+                caFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+                serverName: kubernetes
+              metricRelabelConfigs:
+                - action: drop
+                  source_labels: [__name__]
+                  regex:
+                    - apiserver_request_body_size_bytes_bucket
+                    - apiserver_response_sizes_bucket
+                    - apiserver_storage_list_duration_seconds_bucket
+                    - apiserver_watch_cache_initialization_duration_seconds_bucket
+                    - apiserver_watch_cache_read_wait_seconds_bucket
+                    - apiserver_watch_events_dispatch_duration_seconds_bucket
+                    - apiserver_watch_events_sizes_bucket
+                    - apiserver_watch_list_duration_seconds_bucket
+                    - etcd_request_duration_seconds_bucket
+
     vmsingle:
       spec:
         retentionPeriod: "2" # in months
