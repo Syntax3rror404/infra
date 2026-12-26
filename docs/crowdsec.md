@@ -119,7 +119,9 @@ Dagegen laufen die Whitelists in `flux/apps/crowdsec/detection.yaml` unter
 
 | Whitelist | Nimmt aus |
 |---|---|
-| `custom/nextcloud-dav-whitelist` | ext_authz-Blockseiten (403) und angemeldeten WebDAV-Verkehr (alles außer 401) |
+| `custom/block-page-whitelist` | die eigenen Blockseiten (403), auf allen Hosts |
+| `custom/logged-in-whitelist` | angemeldete Nutzer auf Hosts, die komplett hinter einem Login liegen: Forgejo, `pve`, `vodafone`, `wms` (alles außer 401, bei Git und LFS nur Erfolge) |
+| `custom/nextcloud-dav-whitelist` | angemeldeten WebDAV-Verkehr (alles außer 401) |
 | `custom/coraza-block-whitelist` | Blockaden der WAF selbst |
 | `custom/kube-apiserver-whitelist` | JWT-authentifizierter API-Verkehr (alles außer 401) |
 

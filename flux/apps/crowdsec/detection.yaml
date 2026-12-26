@@ -74,30 +74,55 @@ spec:
                 # so any other status means the token was valid. A 401 burst
                 # stays detectable.
                 - evt.Meta.http_status != '401'
-          # nextcloud.${external_domain}: three ways the desktop client banned its
-          # own user.
-          #   1) Feedback loop: the bouncer's own 403 block pages end up in the log
-          #      and count as probing, so a retrying client renews its ban forever.
-          #      The parser does not map response_code_details, hence Line.Raw.
-          #   2) Failed chunked uploads (PUT/MKCOL/MOVE 404) count as probing.
-          #   3) Synced file names such as .git/config count as a file scan.
+          # Every host: the bouncer's own 403 block pages end up in the log and count
+          # as probing, so a client that retries renews its own ban forever. The
+          # parser does not map response_code_details, hence Line.Raw.
+          custom-block-page-whitelist.yaml: |
+            name: custom/block-page-whitelist
+            description: "Keep CrowdSec's own 403 block pages from renewing the ban"
+            filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log']"
+            whitelist:
+              reason: "ext_authz block pages must not feed back into scan scenarios"
+              expression:
+                - evt.Meta.http_status == '403' && evt.Line.Raw contains '"response_code_details":"ext_authz_denied"'
+          # Hosts behind a login. A git clone with LFS loads every file with its own
+          # request and got the owner banned for 4h on 2026-12-26.
+          #   1) Success from the app itself (via_upstream) needs a Keycloak login,
+          #      or an access token for git and LFS.
+          #   2) Behind the Keycloak login errors belong to a logged-in user as well.
+          #      Not on the git route: Forgejo answers strangers there with 401, 404,
+          #      415 or 422, so errors must stay detectable.
+          # Requests stopped at the gateway still count. Only add hosts that are
+          # completely behind a login.
+          custom-logged-in-whitelist.yaml: |
+            name: custom/logged-in-whitelist
+            description: "Whitelist logged-in users on hosts that are completely behind a login"
+            filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.target_fqdn in ['git.${external_domain}', 'pve.${external_domain}', 'vodafone.${external_domain}', 'wms.${external_domain}']"
+            whitelist:
+              reason: "only logged-in users get an answer from these apps"
+              expression:
+                - evt.Meta.http_status matches '^2' && evt.Line.Raw contains '"response_code_details":"via_upstream"'
+                - evt.Meta.http_status != '401' && evt.Line.Raw contains '"response_code_details":"via_upstream"' && not (evt.Line.Raw contains '"route_name":"httproute/forgejo/forgejo-git/')
+          # nextcloud.${external_domain}: two ways the desktop client banned its own
+          # user.
+          #   1) Failed chunked uploads (PUT/MKCOL/MOVE 404) count as probing.
+          #   2) Synced file names such as .git/config count as a file scan.
           # A GET 404 on /wp-login.php must still trigger, recheck that with
           # `cscli explain` after every change (docs/crowdsec.md).
           custom-nextcloud-dav-whitelist.yaml: |
             name: custom/nextcloud-dav-whitelist
-            description: "Stop CrowdSec's own 403 block page and failed WebDAV uploads from self-banning legitimate Nextcloud clients"
+            description: "Stop WebDAV traffic from self-banning legitimate Nextcloud clients"
             filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.target_fqdn == 'nextcloud.${external_domain}'"
             whitelist:
-              reason: "ext_authz block-page 403s must not feed back into scan scenarios; authenticated WebDAV upload 404s are not probing"
+              reason: "authenticated WebDAV traffic is not probing"
               expression:
-                - evt.Meta.http_status == '403' && evt.Line.Raw contains 'ext_authz_denied'
-                # 3) File names. http-sensitive-files bans on names like *.bak or
+                # 2) File names. http-sensitive-files bans on names like *.bak or
                 #    .git/config, which a desktop client syncing a source tree
                 #    produces all day. Banned the owner's IP for 4h on 2026-12-14
                 #    (PROPFIND .git/config, 503) and again on 2026-12-15 (PUT
                 #    *.bak, 201). Nextcloud answers unauthenticated DAV with 401,
                 #    so every other status means a logged-in client; a 401 burst
-                #    stays detectable. Covers the upload 404s from 2) as well.
+                #    stays detectable. Covers the upload 404s from 1) as well.
                 - evt.Meta.http_status != '401' && evt.Meta.http_path matches '^/remote[.]php/(web)?dav/'
           # auth.${external_domain}: 403s from Coraza (gateway/coraza-waf.yaml) must
           # not add up to an IP ban, a WAF false positive would lock the user out of
