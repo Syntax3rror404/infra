@@ -38,6 +38,8 @@ spec:
       # that holds one. A stopped replica stays on disk through Talos upgrades and reboots; removing a node after
       # draining it loses such data, so move the volumes away first.
       nodeDrainPolicy: allow-if-replica-is-stopped
+      # Lets a trim also free the space held by old system snapshots. It removes snapshots made by hand as well.
+      removeSnapshotsDuringFilesystemTrim: true
 
     #image:
     #  longhorn:

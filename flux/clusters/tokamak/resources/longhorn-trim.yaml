@@ -1,0 +1,18 @@
+---
+# Longhorn does not notice when an app deletes files. The trim tells it which
+# blocks are free again. It covers all volumes without a recurring job of their own.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: trim
+  namespace: longhorn-system
+spec:
+  name: trim
+  task: filesystem-trim
+  # First day of the month, 04:00 UTC
+  cron: "0 4 1 * *"
+  # One volume after the other
+  concurrency: 1
+  retain: 0
+  groups:
+    - default

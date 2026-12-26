@@ -9,6 +9,7 @@ resources:
   #- letsencrypt-prod-ca.yaml
   - cilium-crs.yaml
   - talos-etcd-defrag-cronjob.yaml
+  - longhorn-trim.yaml
   - tekton-config.yaml
   # - mariadb-galera-prod.yaml
   - mariadb-prod.yaml
