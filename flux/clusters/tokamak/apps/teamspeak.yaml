@@ -5,6 +5,7 @@ metadata:
   name: teamspeak
   namespace: teamspeak
 spec:
+  # Only what differs from flux/apps/teamspeak/overlays/prod
   values:
     customLabels:
       lb.cilium.io/pool: general
@@ -18,21 +19,7 @@ spec:
         enabled: true
         namespace: mariadb-prod
         mariaDbRef: mariadb-prod
-    service:
-      externalIPs: []
-      type: LoadBalancer
     teamspeak:
-      licenseAccept: accept
-      persistence:
-        accessMode: ReadWriteOnce
-        enabled: true
-        size: 1Gi
-        storageClass: longhorn-staging
-      ports:
-        tcp:
-          - 10011
-          - 30033
-        udp: 9987
       resources:
         requests:
           cpu: 20m

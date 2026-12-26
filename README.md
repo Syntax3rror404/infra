@@ -54,8 +54,8 @@ Chart versions are ranges, so new releases inside a range install themselves.
 Renovate updates pinned versions and opens a pull request for the rest. A range
 also hides new major versions: nobody reports them, check them now and then.
 
-Talos changes are different: the tofu-controller only plans them, every plan has
-to be approved.
+Talos changes are different: they are currently made with talos-commander, the
+Terraform code is not in use.
 
 ## Enable or add an app
 

@@ -5,10 +5,10 @@ metadata:
   name: nextcloud
   namespace: nextcloud
 spec:
+  # Only what differs from flux/apps/nextcloud/overlays/prod
   values:
     nextcloud:
       host: nextcloud.${external_domain}
-      username: admin
       password: ${nextcloud_admin_password}
 
       securityContext:
@@ -71,30 +71,6 @@ spec:
           pm.max_spare_servers = 40
 
       configs:
-        custom-overwrite.config.php: |-
-          <?php
-          $CONFIG = array (
-            'overwrite.cli.url' => 'https://nextcloud.nextcloud.svc.cluster.local',
-            'overwriteprotocol' => 'https',
-          );
-
-        custom.config.php: |
-          <?php
-            $CONFIG = array(
-              'check_data_directory_permissions' => false, # https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/
-              'allow_local_remote_servers' => true,
-            );
-
-        proxy.config.php: |-
-          <?php
-          $CONFIG = array (
-            'trusted_proxies' => array(
-              0 => '127.0.0.1',
-              1 => '10.0.0.0/8',
-            ),
-            'forwarded_for_headers' => array('HTTP_X_FORWARDED_FOR'),
-          );
-
         domains.config.php: |-
           <?php
           $CONFIG = array (
@@ -122,16 +98,11 @@ spec:
           $CONFIG['dbhost'] = '${mariadb_prod}';
 
     persistence:
-      enabled: true
       size: 750Gi
       storageClass: "longhorn-prod"
       accessMode: ReadWriteOnce
 
-    image:
-      flavor: fpm
-
     cronjob:
-      enabled: true
       type: cronjob
       cronjob:
         successfulJobsHistoryLimit: 1
@@ -163,11 +134,6 @@ spec:
                 topologyKey: kubernetes.io/hostname
 
     nginx:
-      enabled: true
-      image:
-        repository: nginxinc/nginx-unprivileged
-        tag: alpine
-        pullPolicy: IfNotPresent
       config:
         default: true
         serverBlockCustom: |
@@ -189,7 +155,6 @@ spec:
       securityContext:
         runAsUser: 33
         runAsGroup: 101
-        runAsNonRoot: true
         allowPrivilegeEscalation: false
         capabilities:
           drop:
@@ -207,34 +172,14 @@ spec:
         passwordKey: password
 
     externalDatabase:
-      enabled: true
-      type: mysql
       host: ${mariadb_prod}
-      user: nextcloud
       password: "${nextcloud_mariadb_password}"
-      database: nextcloud
 
-    #externalDatabase:
-    #  enabled: true
-    #  type: mysql
-    #  host: nextcloud-mariadb.svc
-    #  user: nextcloud
-    #  password: "${nextcloud_mariadb_password}"
-    #  database: nextcloud
-    #
     mariadb:
       enabled: false
       primary:
-        livenessProbe:
-          enabled: false
-        readinessProbe:
-          enabled: false
         persistence:
-          enabled: true
           storageClass: "longhorn-prod"
       auth:
-        database: nextcloud
-        username: nextcloud
         password: "${nextcloud_mariadb_password}"
         rootPassword: "${nextcloud_mariadb_root_password}"
-        existingSecret: ""
