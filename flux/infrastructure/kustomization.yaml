@@ -9,3 +9,4 @@ resources:
   - metrics-server
   - spegel
   - descheduler
+  - kubelet-csr-approver
