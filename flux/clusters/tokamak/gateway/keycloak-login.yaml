@@ -1,3 +1,4 @@
+---
 # Keycloak login for every SecurityPolicy with the label `login: keycloak`, merged
 # in by kustomization.yaml. The policy itself only sets targetRefs and redirectURL.
 # Without the label the policy has no provider and is rejected, so a forgotten

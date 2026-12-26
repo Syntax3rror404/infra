@@ -1,20 +1,3 @@
-# ---
-# apiVersion: source.toolkit.fluxcd.io/v1
-# kind: GitRepository
-# metadata:
-#   name: tekton-operator
-#   namespace: tekton-operator
-# spec:
-#   interval: 24h
-#   url: https://github.com/tektoncd/operator
-#   ref:
-#     # semver uses tag
-#     semver: ">=0.77.0 <1.0.0"
-#   ignore: |
-#     # exclude all
-#     /*
-#     # include charts directory
-#     !/charts
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
@@ -70,5 +53,3 @@ spec:
       capabilities:
         drop:
         - ALL
-
-

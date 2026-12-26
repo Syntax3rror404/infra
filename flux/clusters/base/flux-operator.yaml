@@ -31,9 +31,9 @@ spec:
     createNamespace: true
 
   values:
-    tolerations: 
+    tolerations:
       - key: "node-role.kubernetes.io/control-plane"
         operator: "Exists"
         effect: "NoSchedule"
-    nodeSelector: 
+    nodeSelector:
       node-role.kubernetes.io/control-plane: ""

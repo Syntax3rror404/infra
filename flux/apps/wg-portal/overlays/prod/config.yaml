@@ -9,7 +9,7 @@ spec:
     ingress:
       enabled: true
       className: cilium
-    #config: 
+    #config:
     #  web:
     #    external_url: wg.${internal_domain}
   postRenderers:

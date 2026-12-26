@@ -25,9 +25,9 @@ spec:
         name: metrics-server
         namespace: kube-system
   values:
-    nodeSelector: 
+    nodeSelector:
       node-role.kubernetes.io/control-plane: ""
-    tolerations: 
+    tolerations:
       - key: "node-role.kubernetes.io/control-plane"
         operator: "Exists"
         effect: "NoSchedule"

@@ -58,7 +58,9 @@ spec:
   chain:
     disabled: true
   pruner:
-    disabled: true  # Components not in ready state: Invalid Pruner Configuration!! Both pruners, tektonpruner(event based) and pruner(job based) cannot be enabled simultaneously. Please disable one of them.
+    # Only one of pruner (job based) and tektonpruner (event based) can be enabled,
+    # with both the operator reports an invalid pruner configuration.
+    disabled: true
   result:
     disabled: true
   tektonpruner:

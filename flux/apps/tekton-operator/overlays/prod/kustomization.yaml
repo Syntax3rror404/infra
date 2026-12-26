@@ -9,5 +9,5 @@ patches:
   - path: config.yaml
     target:
       kind: HelmRelease
-      name: tekton-operator 
-      namespace: tekton-operator 
+      name: tekton-operator
+      namespace: tekton-operator

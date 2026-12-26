@@ -36,7 +36,7 @@ spec:
         accessMode: ReadWriteOnce
         # OpenBao mountet die Daten unter /openbao/data (statt /vault/data)
         mountPath: "/openbao/data"
- 
+
       # Leer lassen, um mehrere Instanzen auf einem Node zuzulassen
       # (OpenBao setzt hier per Default eine podAntiAffinity)
       affinity: {}
@@ -48,7 +48,7 @@ spec:
         #           app.kubernetes.io/instance: openbao
         #           component: server
         #       topologyKey: kubernetes.io/hostname
- 
+
       ingress:
         enabled: false
         ingressClassName: cilium
@@ -65,7 +65,7 @@ spec:
           - hosts:
               - openbao.example.com
             secretName: openbao-ingress-cert
- 
+
       ha:
         apiAddr: null
         disruptionBudget:
@@ -76,7 +76,8 @@ spec:
         raft:
           enabled: true
           setNodeId: true
-          config: |
+          # Keep |-, a changed config restarts OpenBao and it has to be unsealed again
+          config: |-
             ui = true
             listener "tcp" {
               tls_disable = 1

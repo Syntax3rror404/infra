@@ -1,20 +1,3 @@
-# ---
-# apiVersion: source.toolkit.fluxcd.io/v1
-# kind: OCIRepository
-# metadata:
-#   name: cert-manager
-#   namespace: cert-manager
-# spec:
-#   interval: 24h
-#   timeout: 5m
-#   layerSelector:
-#     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
-#     operation: copy
-#   # verify:
-#   #   provider: cosign
-#   ref:
-#     semver: "v1.17.x"
-#   url: oci://quay.io/jetstack/charts/cert-manager
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
@@ -33,10 +16,6 @@ metadata:
 spec:
   interval: ${helm_release_interval}
   maxHistory: 3
-  # chartRef:
-  #   kind: OCIRepository
-  #   name: cert-manager
-  #   namespace: cert-manager
   chart:
     spec:
       chart: cert-manager
@@ -84,5 +63,5 @@ spec:
         limits:
           memory: 256Mi
     global:
-      nodeSelector: 
+      nodeSelector:
         node-role.kubernetes.io/control-plane: ""
