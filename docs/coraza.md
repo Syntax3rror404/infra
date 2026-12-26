@@ -11,7 +11,7 @@ statt über eine UI.
 Die `EnvoyExtensionPolicy` hängt per `targetRefs` an **genau einer**
 `HTTPRoute`. Jede App braucht also eine eigene Policy — das ist der Grund,
 warum die CRS-Regeln hier laufen. CrowdSec AppSec ergänzt das bei Keycloak um
-virtuelle Patches und Bot-Erkennung (`flux/apps/crowdsec/waf.yaml`).
+virtuelle Patches und Bot-Erkennung (`flux/apps/crowdsec/appsec.yaml`).
 
 Routen am externen Gateway (Stand 2026-08-19):
 

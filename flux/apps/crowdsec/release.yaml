@@ -1,6 +1,6 @@
 ---
 # HOW CrowdSec runs: chart, pods, storage, resources. WHAT it detects and blocks is
-# patched in from detection.yaml and waf.yaml, see kustomization.yaml.
+# patched in from detection.yaml and appsec.yaml, see kustomization.yaml.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
@@ -119,7 +119,7 @@ spec:
         kubernetes.io/os: linux
 
     # ---------------------------------------------------------------
-    # AppSec: inline WAF + bot detection, asked by the bouncer. Rules: waf.yaml
+    # AppSec: inline WAF + bot detection, asked by the bouncer. Rules: appsec.yaml
     # ---------------------------------------------------------------
     appsec:
       enabled: true

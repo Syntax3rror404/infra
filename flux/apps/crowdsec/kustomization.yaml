@@ -10,4 +10,4 @@ resources:
 # to null in a patch, so `cpu: null` has to stay in release.yaml.
 patches:
   - path: detection.yaml # log-based scenarios, whitelists, ban durations
-  - path: waf.yaml # WAF rules and bot detection
+  - path: appsec.yaml # WAF rules and bot detection

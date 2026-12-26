@@ -38,9 +38,18 @@ Konfiguration:
 |---|---|
 | `flux/apps/crowdsec/release.yaml` | wie die Pods laufen: Chart, Speicher, Ressourcen |
 | `flux/apps/crowdsec/detection.yaml` | was erkannt wird: Szenarien, Whitelists, Sperrdauer |
-| `flux/apps/crowdsec/waf.yaml` | WAF-Regeln und Bot-Erkennung |
+| `flux/apps/crowdsec/appsec.yaml` | WAF-Regeln und Bot-Erkennung |
 | `flux/apps/crowdsec/bouncer.yaml` | Bouncer, und welche Hosts durch die WAF gehen |
 | `flux/clusters/tokamak/gateway/crowdsec-policy.yaml` | Anbindung ans Gateway |
+
+Einzelne Zeilen für CrowdSec stehen außerdem hier:
+
+| Datei | Inhalt |
+|---|---|
+| `flux/clusters/tokamak/gateway/gateway.yaml` | reicht die echte IP der Besucher durch, darauf beruhen die Sperren |
+| `flux/clusters/tokamak/gateway/keycloak-login.yaml` | `mergeType`, damit Seiten mit Keycloak-Login den Schutz behalten |
+| `flux/clusters/tokamak/apps/keycloak.yaml` | Route `/crowdsec-internal/challenge` für die Bot-Prüfung |
+| `flux/clusters/tokamak/cluster-secrets.yaml` | holt die Schlüssel aus OpenBao (`flux-tokamak/crowdsec`) |
 
 Die `SecurityPolicy` hängt am **Gateway**, nicht an einer Route — jeder Request
 über den externen Gateway wird also geprüft. Sie steht auf `failOpen: true`:

@@ -1,8 +1,12 @@
 # Keycloak login for every SecurityPolicy with the label `login: keycloak`, merged
 # in by kustomization.yaml. The policy itself only sets targetRefs and redirectURL.
 # Without the label the policy has no provider and is rejected, so a forgotten
-# label can never publish an app without a login. The namespace of the policy needs
-# the Secret sso-oidc-secret.
+# label can never publish an app without a login.
+#
+# A new app also needs:
+#   the Secret sso-oidc-secret in the namespace of the policy
+#   its host in custom/logged-in-whitelist (flux/apps/crowdsec/detection.yaml),
+#   otherwise CrowdSec may ban its users for normal use
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:

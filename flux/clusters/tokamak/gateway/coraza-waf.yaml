@@ -1,7 +1,7 @@
 ---
 # Coraza (ModSecurity-compatible) WAF as an Envoy WASM filter.
 #
-# Division of labour with CrowdSec AppSec (flux/apps/crowdsec/waf.yaml): AppSec
+# Division of labour with CrowdSec AppSec (flux/apps/crowdsec/appsec.yaml): AppSec
 # blocks known CVEs and bots, Coraza applies the generic OWASP CRS rules, which
 # need tuning per app. It runs inside the Envoy process (no extra hop or pod) and
 # attaches to a single HTTPRoute. Adding another app: docs/coraza.md

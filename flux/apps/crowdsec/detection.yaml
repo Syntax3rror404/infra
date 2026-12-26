@@ -38,7 +38,14 @@ spec:
           #
           # Evaluated before the any(File(...)) loop so these requests short-circuit
           # instead of being compared against all 164 list entries.
-          filter: evt.Meta.log_type in ["http_access-log", "http_error-log"] and evt.Meta.target_fqdn != "auth.${external_domain}" and not (Upper(evt.Meta.http_user_agent) contains "FACEBOOKEXTERNALHIT") and any(File("ai_user_agents.txt"), {len(#) > 4 and Upper(evt.Meta.http_user_agent) contains Upper(#)})
+          filter: |
+            evt.Meta.log_type in ["http_access-log", "http_error-log"]
+            and evt.Meta.target_fqdn != "auth.${external_domain}"
+            and not (Upper(evt.Meta.http_user_agent) contains "FACEBOOKEXTERNALHIT")
+            and any(File("ai_user_agents.txt"), {
+              len(#) > 4
+              and Upper(evt.Meta.http_user_agent) contains Upper(#)
+            })
           data:
             - source_url: https://raw.githubusercontent.com/ai-robots-txt/ai.robots.txt/refs/heads/main/haproxy-block-ai-bots.txt
               dest_file: ai_user_agents.txt
@@ -63,7 +70,10 @@ spec:
           custom-kube-apiserver-whitelist.yaml: |
             name: custom/kube-apiserver-whitelist
             description: "Whitelist authenticated kube-apiserver traffic (JWT-gated route)"
-            filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.target_fqdn == 'k8s.${external_domain}'"
+            filter: |
+              evt.Meta.service == 'http'
+              && evt.Meta.log_type in ['http_access-log', 'http_error-log']
+              && evt.Meta.target_fqdn == 'k8s.${external_domain}'
             whitelist:
               reason: "kube-apiserver protected by mandatory Keycloak JWT + RBAC; anything but 401 is authenticated traffic, exempt it from behavioral scan scenarios"
               expression:
@@ -80,29 +90,45 @@ spec:
           custom-block-page-whitelist.yaml: |
             name: custom/block-page-whitelist
             description: "Keep CrowdSec's own 403 block pages from renewing the ban"
-            filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log']"
+            filter: |
+              evt.Meta.service == 'http'
+              && evt.Meta.log_type in ['http_access-log', 'http_error-log']
             whitelist:
               reason: "ext_authz block pages must not feed back into scan scenarios"
               expression:
-                - evt.Meta.http_status == '403' && evt.Line.Raw contains '"response_code_details":"ext_authz_denied"'
+                - |
+                  evt.Meta.http_status == '403'
+                  && evt.Line.Raw contains '"response_code_details":"ext_authz_denied"'
           # Hosts behind a login. A git clone with LFS loads every file with its own
-          # request and got the owner banned for 4h on 2026-12-26.
-          #   1) Success from the app itself (via_upstream) needs a Keycloak login,
-          #      or an access token for git and LFS.
-          #   2) Behind the Keycloak login errors belong to a logged-in user as well.
-          #      Not on the git route: Forgejo answers strangers there with 401, 404,
-          #      415 or 422, so errors must stay detectable.
-          # Requests stopped at the gateway still count. Only add hosts that are
-          # completely behind a login.
+          # request and got the owner banned for 4h on 2026-12-26. via_upstream means
+          # the app itself answered, requests stopped at the gateway still count.
+          # Only add hosts that are completely behind a login.
           custom-logged-in-whitelist.yaml: |
             name: custom/logged-in-whitelist
             description: "Whitelist logged-in users on hosts that are completely behind a login"
-            filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.target_fqdn in ['git.${external_domain}', 'pve.${external_domain}', 'vodafone.${external_domain}', 'wms.${external_domain}']"
+            filter: |
+              evt.Meta.service == 'http'
+              && evt.Meta.log_type in ['http_access-log', 'http_error-log']
+              && evt.Meta.target_fqdn in [
+                'git.${external_domain}',
+                'pve.${external_domain}',
+                'vodafone.${external_domain}',
+                'wms.${external_domain}'
+              ]
             whitelist:
               reason: "only logged-in users get an answer from these apps"
               expression:
-                - evt.Meta.http_status matches '^2' && evt.Line.Raw contains '"response_code_details":"via_upstream"'
-                - evt.Meta.http_status != '401' && evt.Line.Raw contains '"response_code_details":"via_upstream"' && not (evt.Line.Raw contains '"route_name":"httproute/forgejo/forgejo-git/')
+                # Success needs a Keycloak login, or an access token for git and LFS.
+                - |
+                  evt.Meta.http_status matches '^2'
+                  && evt.Line.Raw contains '"response_code_details":"via_upstream"'
+                # Behind the Keycloak login errors belong to a logged-in user as well. Not
+                # on the git route: Forgejo answers strangers there with 401, 404, 415 or
+                # 422, so errors must stay detectable.
+                - |
+                  evt.Meta.http_status != '401'
+                  && evt.Line.Raw contains '"response_code_details":"via_upstream"'
+                  && not (evt.Line.Raw contains '"route_name":"httproute/forgejo/forgejo-git/')
           # nextcloud.${external_domain}: two ways the desktop client banned its own
           # user.
           #   1) Failed chunked uploads (PUT/MKCOL/MOVE 404) count as probing.
@@ -112,7 +138,10 @@ spec:
           custom-nextcloud-dav-whitelist.yaml: |
             name: custom/nextcloud-dav-whitelist
             description: "Stop WebDAV traffic from self-banning legitimate Nextcloud clients"
-            filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.target_fqdn == 'nextcloud.${external_domain}'"
+            filter: |
+              evt.Meta.service == 'http'
+              && evt.Meta.log_type in ['http_access-log', 'http_error-log']
+              && evt.Meta.target_fqdn == 'nextcloud.${external_domain}'
             whitelist:
               reason: "authenticated WebDAV traffic is not probing"
               expression:
@@ -123,7 +152,9 @@ spec:
                 #    *.bak, 201). Nextcloud answers unauthenticated DAV with 401,
                 #    so every other status means a logged-in client; a 401 burst
                 #    stays detectable. Covers the upload 404s from 1) as well.
-                - evt.Meta.http_status != '401' && evt.Meta.http_path matches '^/remote[.]php/(web)?dav/'
+                - |
+                  evt.Meta.http_status != '401'
+                  && evt.Meta.http_path matches '^/remote[.]php/(web)?dav/'
           # auth.${external_domain}: 403s from Coraza (gateway/coraza-waf.yaml) must
           # not add up to an IP ban, a WAF false positive would lock the user out of
           # every service. Coraza leaves no marker of its own, so match its
@@ -132,11 +163,17 @@ spec:
           custom-coraza-block-whitelist.yaml: |
             name: custom/coraza-block-whitelist
             description: "Keep Coraza's own WAF blocks from escalating into cluster-wide IP bans"
-            filter: "evt.Meta.service == 'http' && evt.Meta.log_type in ['http_access-log', 'http_error-log'] && evt.Meta.target_fqdn == 'auth.${external_domain}'"
+            filter: |
+              evt.Meta.service == 'http'
+              && evt.Meta.log_type in ['http_access-log', 'http_error-log']
+              && evt.Meta.target_fqdn == 'auth.${external_domain}'
             whitelist:
               reason: "WAF-generated local replies must not feed behavioural scan scenarios"
               expression:
-                - evt.Meta.http_status == '403' && evt.Line.Raw contains '"response_code_details":""' && evt.Line.Raw contains '"upstream_host":null'
+                - |
+                  evt.Meta.http_status == '403'
+                  && evt.Line.Raw contains '"response_code_details":""'
+                  && evt.Line.Raw contains '"upstream_host":null'
       # What is shared with app.crowdsec.net. console_management also pulls the
       # decisions made there.
       console.yaml: |
@@ -165,7 +202,11 @@ spec:
         # these two as well, and a ban hits the whole household NAT address on every
         # service. Keep it short; a real bot simply earns the next one.
         filters:
-          - Alert.GetScenario() in ["crowdsecurity/appsec-bot-challenge-too-many-requests", "crowdsecurity/appsec-bot-challenge-too-many-submissions"]
+          - |
+            Alert.GetScenario() in [
+              "crowdsecurity/appsec-bot-challenge-too-many-requests",
+              "crowdsecurity/appsec-bot-challenge-too-many-submissions"
+            ]
         decisions:
           - type: ban
             duration: 15m

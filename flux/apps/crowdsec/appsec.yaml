@@ -48,11 +48,15 @@ spec:
             max_live_epochs: 1
           inband:
             pre_eval:
-              - filter: >-
-                  !(req.Host == "auth.${external_domain}" &&
-                  req.URL.Path matches '^/realms/${keycloak_realm}/(protocol/openid-connect/(auth|registrations|forgot-credentials)|protocol/saml|login-actions/.*)$')
+              - filter: |
+                  !(
+                    req.Host == "auth.${external_domain}"
+                    && req.URL.Path matches '^/realms/${keycloak_realm}/(protocol/openid-connect/(auth|registrations|forgot-credentials)|protocol/saml|login-actions/.*)$'
+                  )
                 apply:
                   - ExemptFromChallenge("not-a-login-page")
-              - filter: req.Method == "GET" && req.URL.Query().Get("prompt") == "none"
+              - filter: |
+                  req.Method == "GET"
+                  && req.URL.Query().Get("prompt") == "none"
                 apply:
                   - ExemptFromChallenge("silent-sso")
