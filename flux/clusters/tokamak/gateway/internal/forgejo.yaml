@@ -1,8 +1,11 @@
 ---
+# Old address. Git remotes and API clients keep working, the web UI moves to
+# git.${external_domain}: Forgejo has only one ROOT_URL and its Keycloak login
+# returns there.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: forgejo
+  name: forgejo-internal
   namespace: forgejo
 spec:
   parentRefs:
@@ -13,23 +16,35 @@ spec:
   rules:
     - matches:
         - path:
+            type: RegularExpression
+            value: "/[^/]+/[^/]+/(info/refs|git-upload-pack|git-receive-pack|info/lfs/.+)"
+        - path:
             type: PathPrefix
-            value: /
+            value: /api
       backendRefs:
         - name: forgejo-http
           port: 3000
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            hostname: git.${external_domain}
+            statusCode: 302
 ---
 # Envoy's 15s default kills large git/LFS transfers
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
 metadata:
-  name: forgejo
+  name: forgejo-internal
   namespace: forgejo
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: forgejo
+      name: forgejo-internal
   timeout:
     http:
       requestTimeout: 3600s

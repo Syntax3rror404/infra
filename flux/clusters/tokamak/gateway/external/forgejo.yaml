@@ -1,0 +1,77 @@
+# Forgejo on git.${external_domain}: Keycloak login in front of the web UI, git
+# over HTTPS without it, because git clients cannot follow a browser login.
+#   UI   HTTPRoute "forgejo", created by the Helm chart (apps/forgejo.yaml)
+#   git  HTTPRoute "forgejo-git" below
+# The git paths are protected by Forgejo itself: REQUIRE_SIGNIN_VIEW and access
+# tokens only, both set in apps/forgejo.yaml.
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sso-oidc-secret
+  namespace: forgejo
+stringData:
+  client-secret: "${oauth2_proxy_clientSecret}"
+---
+# Exactly the smart HTTP protocol and LFS. Everything else, /api included, falls
+# through to the UI route. Regex matches win over the UI route's prefix "/".
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: forgejo-git
+  namespace: forgejo
+spec:
+  parentRefs:
+    - name: envoy-gateway-external
+      namespace: envoy-gateway-system
+  hostnames:
+    - git.${external_domain}
+  rules:
+    - matches:
+        - path:
+            type: RegularExpression
+            value: "/[^/]+/[^/]+/(info/refs|git-upload-pack|git-receive-pack|info/lfs/.+)"
+      backendRefs:
+        - name: forgejo-http
+          port: 3000
+---
+# Keycloak login in front of the web UI.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: forgejo
+  namespace: forgejo
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: forgejo
+  oidc:
+    provider:
+      issuer: "https://auth.${external_domain}/realms/${keycloak_realm}"
+      authorizationEndpoint: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/auth"
+      tokenEndpoint: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/token"
+    clientID: "${oauth2_proxy_clientID}"
+    clientSecret:
+      name: sso-oidc-secret
+    redirectURL: "https://git.${external_domain}/oauth2/callback"
+    refreshToken: true
+---
+# Envoy's 15s default kills large git/LFS transfers
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: forgejo
+  namespace: forgejo
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: forgejo
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: forgejo-git
+  timeout:
+    http:
+      requestTimeout: 3600s

@@ -2,7 +2,7 @@
 # Everything around the Envoy gateways. Included by ../resources.
 # Some routes are defined with their app instead:
 #   by its Helm chart  keycloak, harbor, openbao, grafana, kubedactyl,
-#                      talos-commander
+#                      talos-commander, forgejo (external web UI)
 #   by hand            tekton-dashboard (resources/tekton-config.yaml)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -16,6 +16,7 @@ resources:
   # Public routes, one file per app
   - external/nextcloud.yaml
   - external/snipeit.yaml
+  - external/forgejo.yaml
   - external/pve.yaml
   - external/vodafone.yaml
   - external/kube-apiserver.yaml
