@@ -23,9 +23,7 @@ metadata:
   name: envoy
   namespace: envoy-gateway-system
 spec:
-  # Default is one worker per CPU thread (16). Coraza (coraza-waf.yaml) keeps
-  # one WASM VM with the full CRS ruleset per worker, so 16 could OOMKill the
-  # proxy and take down the whole gateway. Measurements: docs/coraza.md
+  # Default is one worker per CPU thread (16). 4 are plenty here and use less memory.
   concurrency: 4
   provider:
     type: Kubernetes
@@ -40,7 +38,7 @@ spec:
               cpu: 50m
               memory: 128Mi
             limits:
-              # Headroom for 4 WASM VMs each holding the CRS ruleset.
+              # An OOMKill takes down every service behind the gateway.
               memory: 1Gi
 ---
 # Envoy Gateway allows only 64 KiB in flight per HTTP/2 stream by default,

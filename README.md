@@ -136,4 +136,3 @@ already missing.
 ## Guides
 
 * [docs/crowdsec.md](docs/crowdsec.md): CrowdSec, and what to do when locked out
-* [docs/coraza.md](docs/coraza.md): put another app behind the WAF

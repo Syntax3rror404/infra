@@ -12,7 +12,6 @@ resources:
   - https-redirect.yaml
   # Protection of the external gateway
   - crowdsec-policy.yaml
-  - coraza-waf.yaml
   # Public routes, one file per app
   - external/nextcloud.yaml
   - external/snipeit.yaml

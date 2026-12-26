@@ -34,7 +34,7 @@ spec:
 # NEVER move bodyToExtAuth to the gateway-level policy above. Envoy buffers the
 # body and answers 413 once it exceeds maxRequestBytes (Envoy Gateway does not
 # set allow_partial_message), regardless of failOpen. That would break every
-# Nextcloud upload. Keycloak bodies are a few KB; 128Ki matches Coraza's limit.
+# Nextcloud upload. Keycloak bodies are a few KB; 128Ki is plenty.
 #
 # extAuth is repeated in full because the CRD requires a grpc/http backend even
 # in a policy that is merged into its parent.

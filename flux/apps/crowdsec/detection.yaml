@@ -156,25 +156,6 @@ spec:
                 - |
                   evt.Meta.http_status != '401'
                   && evt.Meta.http_path matches '^/remote[.]php/(web)?dav/'
-          # auth.${external_domain}: 403s from Coraza (gateway/coraza-waf.yaml) must
-          # not add up to an IP ban, a WAF false positive would lock the user out of
-          # every service. Coraza leaves no marker of its own, so match its
-          # signature: empty response_code_details and no upstream. A 403 sent by
-          # Keycloak itself has via_upstream and still counts.
-          custom-coraza-block-whitelist.yaml: |
-            name: custom/coraza-block-whitelist
-            description: "Keep Coraza's own WAF blocks from escalating into cluster-wide IP bans"
-            filter: |
-              evt.Meta.service == 'http'
-              && evt.Meta.log_type in ['http_access-log', 'http_error-log']
-              && evt.Meta.target_fqdn == 'auth.${external_domain}'
-            whitelist:
-              reason: "WAF-generated local replies must not feed behavioural scan scenarios"
-              expression:
-                - |
-                  evt.Meta.http_status == '403'
-                  && evt.Line.Raw contains '"response_code_details":""'
-                  && evt.Line.Raw contains '"upstream_host":null'
       # What is shared with app.crowdsec.net. console_management also pulls the
       # decisions made there.
       console.yaml: |

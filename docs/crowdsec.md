@@ -128,17 +128,15 @@ Dagegen laufen die Whitelists in `flux/apps/crowdsec/detection.yaml` unter
 
 | Whitelist | Nimmt aus |
 |---|---|
-| `custom/block-page-whitelist` | die eigenen Blockseiten (403), auf allen Hosts |
-| `custom/logged-in-whitelist` | angemeldete Nutzer auf Hosts, die komplett hinter einem Login liegen: Forgejo, `pve`, `vodafone`, `wms` (alles außer 401, bei Git und LFS nur Erfolge) |
+| `custom/block-page-whitelist` | die eigenen Blockseiten (403) auf allen Hosts, auch die der WAF |
+| `custom/logged-in-whitelist` | angemeldete Nutzer auf Hosts, die komplett hinter einem Login liegen: Forgejo, Kubedactyl, `pve`, `vodafone`, `wms` (alles außer 401, bei Git und LFS nur Erfolge) |
 | `custom/nextcloud-dav-whitelist` | angemeldeten WebDAV-Verkehr (alles außer 401) |
-| `custom/coraza-block-whitelist` | Blockaden der WAF selbst |
 | `custom/kube-apiserver-whitelist` | JWT-authentifizierter API-Verkehr (alles außer 401) |
 
 Die Unterscheidung läuft über Envoy-Metadaten, nicht über den Statuscode:
 
 ```
 ext_authz-Block :  "response_code_details":"ext_authz_denied"   response_flags "UAEX"
-Coraza-Block    :  "response_code_details":""                   "upstream_host":null
 echter 403      :  "response_code_details":"via_upstream"       upstream gesetzt
 Routing-404     :  "response_code_details":"route_not_found"
 ```
@@ -148,6 +146,40 @@ Scanner, die nach PHP-Dateien suchen — ein pauschaler Filter auf „alle Local
 Replies" würde genau die Erkennung abschalten, die funktioniert. Nachgewiesen:
 eine `route_not_found`-Zeile löst `http-probing`, `http-wordpress-scan`,
 `http-crawl-non_statics` und `http-dos-swithcing-ua` aus.
+
+---
+
+## Die WAF (AppSec)
+
+Sie prüft nur Keycloak (`waf.routes` in `bouncer.yaml`) und lädt drei Dinge:
+
+| Teil | Erkennt |
+|---|---|
+| virtuelle Patches | bekannte Sicherheitslücken |
+| OWASP Core Rule Set 4.31 | allgemeine Angriffsmuster, z. B. SQL-Injection |
+| Bot-Erkennung | automatisierte Logins |
+
+Ein Treffer im Core Rule Set blockt die Anfrage, sperrt aber nicht die IP, außer
+der Pfad selbst ist auffällig. Ein Fehlalarm in einem Formularfeld sperrt also
+niemanden aus.
+
+**Treffer ansehen**, mit Regelnummer und betroffenem Feld:
+
+```bash
+kubectl exec -n crowdsec deploy/crowdsec-lapi -- cscli alerts list | grep anomaly
+kubectl exec -n crowdsec deploy/crowdsec-lapi -- cscli alerts inspect <ID> -d
+```
+
+**Fehlalarm:** das Feld unter `crs-keycloak.yaml` in `appsec.yaml` ausnehmen.
+
+**Neue Version:** Kleine Fixes kommen beim nächsten Start des Pods. Eine neue Version ist
+ein neues Paket (`crowdsecurity/crs-4.32`). Die Nummer steht in `appsec.yaml` und
+`release.yaml`. Danach Login, Passwortwechsel und den `kubectl`-Login testen.
+
+**Weitere App:** Host in `bouncer.yaml` eintragen und für Formulare
+`bodyToExtAuth` setzen, wie in `crowdsec-policy.yaml`. Die Ausnahmen gelten für alle
+Hosts gemeinsam. Nextcloud nicht, dort würden Uploads und Dateinamen hängen
+bleiben.
 
 ---
 
@@ -366,4 +398,3 @@ done
 
 * Konfiguration: `flux/apps/crowdsec/`
 * Gateway-Anbindung: `flux/clusters/tokamak/gateway/crowdsec-policy.yaml`
-* WAF daneben: `docs/coraza.md`
