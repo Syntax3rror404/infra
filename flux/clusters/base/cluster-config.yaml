@@ -6,7 +6,9 @@ metadata:
   name: cluster-infrastructure
   namespace: flux-system
 spec:
-  interval: 2m0s
+  # Drift correction only, new commits are applied right away
+  interval: 10m0s
+  retryInterval: 2m0s
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -14,7 +16,6 @@ spec:
   prune: true
   wait: true
   timeout: 2m0s
-  retryInterval: 2m0s
   postBuild:
     substituteFrom:
       - kind: ConfigMap
@@ -27,7 +28,9 @@ metadata:
   name: cluster-apps
   namespace: flux-system
 spec:
-  interval: 2m0s
+  # Drift correction only, new commits are applied right away
+  interval: 10m0s
+  retryInterval: 2m0s
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -50,7 +53,9 @@ metadata:
   name: cluster-resources
   namespace: flux-system
 spec:
-  interval: 5m0s
+  # Drift correction only, new commits are applied right away
+  interval: 10m0s
+  retryInterval: 2m0s
   sourceRef:
     kind: GitRepository
     name: flux-system

@@ -28,6 +28,11 @@ spec:
     features:
       admissionReports:
         enabled: false
+      # Each run checks permissions for every resource type (~330 API requests).
+      # Nothing here uses the cleanup.kyverno.io/ttl label, so once an hour is plenty.
+      # Does not affect the schedule of DeletingPolicies.
+      ttlController:
+        reconciliationInterval: 1h
       backgroundScan:
         enabled: false
       omitEvents:
