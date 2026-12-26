@@ -25,6 +25,13 @@ spec:
     innodb_buffer_pool_size=3000M
     innodb_log_file_size=256M
     max_allowed_packet=256M
+    # Longhorn volumes report themselves as spinning disks, they are NVMe
+    innodb_flush_neighbors=0
+    # Written to mariadb-prod-0-slow.log in the data directory
+    slow_query_log=ON
+    long_query_time=2
+    # Directory of a command line tool, not a database. Adds to lost+found
+    ignore_db_dirs=.config
 
   resources:
     requests:
@@ -216,7 +223,8 @@ spec:
   passwordSecretKeyRef:
     name: user-nextcloud
     key: password
-  maxUserConnections: 20
+  # Has to stay above pm.max_children (40) in apps/nextcloud.yaml, plus cron
+  maxUserConnections: 50
   host: "%"
   cleanupPolicy: Delete
   requeueInterval: 10h
