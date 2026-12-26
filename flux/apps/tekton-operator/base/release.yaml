@@ -26,6 +26,13 @@ spec:
     name: tekton-operator
     namespace: tekton-operator
   values:
+    nodeSelector:
+      node-role.kubernetes.io/control-plane: ""
+    tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+
     operator:
       resources:
         requests:

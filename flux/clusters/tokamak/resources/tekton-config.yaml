@@ -9,9 +9,14 @@ spec:
     labels: {}
     annotations: {}
   profile: all
+  # Tekton itself runs on the control planes, the pods of the pipelines on the workers
   config:
-    nodeSelector: {}
-    tolerations: []
+    nodeSelector:
+      node-role.kubernetes.io/control-plane: ""
+    tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
     priorityClassName: system-cluster-critical
   # Requests for containers that ship without any, based on real usage
   pipeline:
@@ -65,7 +70,29 @@ spec:
     disabled: true
   tektonpruner:
     disabled: false
-    options: {}
+    # The operator does not apply spec.config to the pruner
+    options:
+      deployments:
+        tekton-pruner-controller:
+          spec:
+            template:
+              spec:
+                nodeSelector:
+                  node-role.kubernetes.io/control-plane: ""
+                tolerations:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: Exists
+                    effect: NoSchedule
+        tekton-pruner-webhook:
+          spec:
+            template:
+              spec:
+                nodeSelector:
+                  node-role.kubernetes.io/control-plane: ""
+                tolerations:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: Exists
+                    effect: NoSchedule
   trigger:
     enable-api-fields: stable
     options:
