@@ -98,4 +98,4 @@ spec:
         existingSecret: ""
         coreDatabase: "harbor"
         username: "harbor"
-        password: "password"
+        password: "${harbor_postgresql_password}"

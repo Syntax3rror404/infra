@@ -4,6 +4,20 @@ kind: Namespace
 metadata:
   name: pgsql-prod
 ---
+# Harbor's database password, apps/harbor.yaml uses the same variable. The label
+# makes the operator apply a new password at once.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pguser-harbor-password
+  namespace: pgsql-prod
+  labels:
+    cnpg.io/reload: "true"
+type: kubernetes.io/basic-auth
+stringData:
+  username: harbor
+  password: "${harbor_postgresql_password}"
+---
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
