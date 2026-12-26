@@ -15,8 +15,8 @@ spec:
         enabled: false
       route:
         parentRefs:
-          - name: envoy-gateway-internal
-            namespace: envoy-gateway-system
+          - name: ${gateway_internal}
+            namespace: ${gateway_namespace}
         hosts:
           - "harbor.${internal_domain}"
 
@@ -93,7 +93,7 @@ spec:
     database:
       type: external
       external:
-        host: "pgsql-prod-rw.pgsql-prod.svc"
+        host: "${pgsql_prod_rw}"
         port: "5432"
         existingSecret: ""
         coreDatabase: "harbor"

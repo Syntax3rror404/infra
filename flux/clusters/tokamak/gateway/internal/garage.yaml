@@ -6,8 +6,8 @@ metadata:
   namespace: garage
 spec:
   parentRefs:
-    - name: envoy-gateway-internal
-      namespace: envoy-gateway-system
+    - name: ${gateway_internal}
+      namespace: ${gateway_namespace}
   hostnames:
     - s3-api.${internal_domain}
   rules:
@@ -26,8 +26,8 @@ metadata:
   namespace: garage
 spec:
   parentRefs:
-    - name: envoy-gateway-internal
-      namespace: envoy-gateway-system
+    - name: ${gateway_internal}
+      namespace: ${gateway_namespace}
   hostnames:
     - s3-web.${internal_domain}
   rules:

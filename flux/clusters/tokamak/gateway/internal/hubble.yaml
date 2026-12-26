@@ -6,8 +6,8 @@ metadata:
   namespace: kube-system
 spec:
   parentRefs:
-    - name: envoy-gateway-internal
-      namespace: envoy-gateway-system
+    - name: ${gateway_internal}
+      namespace: ${gateway_namespace}
   hostnames:
     - hubble.${internal_domain}
   rules:

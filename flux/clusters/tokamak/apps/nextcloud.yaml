@@ -101,10 +101,10 @@ spec:
             'trusted_domains' =>
               array (
               0 => '192.168.35.*',
-              1 => 'nextcloud.tokamak.labza',
-              2 => 'nextcloud.menofgaming.de',
-              3 => 'rancher.tokamak.labza',
-              4 => 'nextcloud.tokamak.labza',
+              1 => 'nextcloud.${internal_domain}',
+              2 => 'nextcloud.${external_domain}',
+              3 => 'rancher.${internal_domain}',
+              4 => 'nextcloud.${internal_domain}',
               )
           );
 

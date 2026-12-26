@@ -44,8 +44,8 @@ spec:
     httpRoute:
       enabled: true
       parentRefs:
-        - name: envoy-gateway-external
-          namespace: envoy-gateway-system
+        - name: ${gateway_external}
+          namespace: ${gateway_namespace}
       hostnames:
         - git.${external_domain}
 

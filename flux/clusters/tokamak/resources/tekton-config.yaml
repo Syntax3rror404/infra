@@ -111,8 +111,8 @@ metadata:
   namespace: tekton-pipelines
 spec:
   parentRefs:
-    - name: envoy-gateway-internal
-      namespace: envoy-gateway-system
+    - name: ${gateway_internal}
+      namespace: ${gateway_namespace}
   hostnames:
     - tekton.${internal_domain}
   rules:

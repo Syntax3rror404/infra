@@ -6,8 +6,8 @@ metadata:
   namespace: garage-ui
 spec:
   parentRefs:
-    - name: envoy-gateway-internal
-      namespace: envoy-gateway-system
+    - name: ${gateway_internal}
+      namespace: ${gateway_namespace}
   hostnames:
     - garage-ui.${internal_domain}
   rules:

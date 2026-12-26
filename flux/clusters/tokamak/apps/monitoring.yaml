@@ -124,5 +124,5 @@ spec:
           hostnames:
             - monitoring.${internal_domain}
           parentRefs:
-            - name: envoy-gateway-internal
-              namespace: envoy-gateway-system
+            - name: ${gateway_internal}
+              namespace: ${gateway_namespace}

@@ -58,8 +58,8 @@ metadata:
   namespace: kube-system
 spec:
   parentRefs:
-    - name: envoy-gateway-external
-      namespace: envoy-gateway-system
+    - name: ${gateway_external}
+      namespace: ${gateway_namespace}
   hostnames:
     - k8s.${external_domain}
   rules:
@@ -83,8 +83,8 @@ spec:
   jwt:
     providers:
       - name: keycloak
-        issuer: "https://auth.${external_domain}/realms/${keycloak_realm}"
+        issuer: "${keycloak_issuer}"
         audiences:
           - kubernetes
         remoteJWKS:
-          uri: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/certs"
+          uri: "${keycloak_issuer}/protocol/openid-connect/certs"

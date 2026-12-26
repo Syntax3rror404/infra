@@ -6,8 +6,8 @@ metadata:
   namespace: nextcloud
 spec:
   parentRefs:
-    - name: envoy-gateway-external
-      namespace: envoy-gateway-system
+    - name: ${gateway_external}
+      namespace: ${gateway_namespace}
   hostnames:
     - nextcloud.${external_domain}
   rules:

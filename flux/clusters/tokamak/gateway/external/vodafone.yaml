@@ -18,8 +18,8 @@ metadata:
   namespace: envoy-gateway-system
 spec:
   parentRefs:
-    - name: envoy-gateway-external
-      namespace: envoy-gateway-system
+    - name: ${gateway_external}
+      namespace: ${gateway_namespace}
       sectionName: https # port 80 only redirects, see https-redirect.yaml
   hostnames:
     - vodafone.${external_domain}
@@ -47,9 +47,9 @@ spec:
       name: vodafone
   oidc:
     provider:
-      issuer: "https://auth.${external_domain}/realms/${keycloak_realm}"
-      authorizationEndpoint: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/auth"
-      tokenEndpoint: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/token"
+      issuer: "${keycloak_issuer}"
+      authorizationEndpoint: "${keycloak_issuer}/protocol/openid-connect/auth"
+      tokenEndpoint: "${keycloak_issuer}/protocol/openid-connect/token"
     clientID: "${oauth2_proxy_clientID}"
     clientSecret:
       name: sso-oidc-secret
@@ -65,10 +65,10 @@ spec:
     optional: true
     providers:
       - name: keycloak
-        issuer: "https://auth.${external_domain}/realms/${keycloak_realm}"
+        issuer: "${keycloak_issuer}"
         # No audiences: Keycloak access tokens carry aud=account, not the client id.
         remoteJWKS:
-          uri: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/certs"
+          uri: "${keycloak_issuer}/protocol/openid-connect/certs"
   authorization:
     defaultAction: Deny
     rules:

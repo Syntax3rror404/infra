@@ -16,7 +16,7 @@ spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: envoy-gateway-external
+      name: ${gateway_external}
   extAuth:
     failOpen: true
     grpc:

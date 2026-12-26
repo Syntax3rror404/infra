@@ -51,7 +51,7 @@ spec:
               kubernetes.io/metadata.name: envoy-gateway-system
           podSelector:
             matchLabels:
-              gateway.envoyproxy.io/owning-gateway-name: envoy-gateway-external
+              gateway.envoyproxy.io/owning-gateway-name: ${gateway_external}
       ports:
         - port: 10443
           protocol: TCP

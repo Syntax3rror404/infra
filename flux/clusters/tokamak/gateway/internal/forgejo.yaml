@@ -9,8 +9,8 @@ metadata:
   namespace: forgejo
 spec:
   parentRefs:
-    - name: envoy-gateway-internal
-      namespace: envoy-gateway-system
+    - name: ${gateway_internal}
+      namespace: ${gateway_namespace}
   hostnames:
     - git.${internal_domain}
   rules:

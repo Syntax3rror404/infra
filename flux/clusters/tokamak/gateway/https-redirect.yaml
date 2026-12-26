@@ -9,9 +9,9 @@ metadata:
   namespace: envoy-gateway-system
 spec:
   parentRefs:
-    - name: envoy-gateway-external
+    - name: ${gateway_external}
       sectionName: http
-    - name: envoy-gateway-internal
+    - name: ${gateway_internal}
       sectionName: http
   rules:
     - filters:

@@ -23,8 +23,8 @@ metadata:
   namespace: forgejo
 spec:
   parentRefs:
-    - name: envoy-gateway-external
-      namespace: envoy-gateway-system
+    - name: ${gateway_external}
+      namespace: ${gateway_namespace}
   hostnames:
     - git.${external_domain}
   rules:
@@ -46,8 +46,8 @@ metadata:
   namespace: forgejo
 spec:
   parentRefs:
-    - name: envoy-gateway-external
-      namespace: envoy-gateway-system
+    - name: ${gateway_external}
+      namespace: ${gateway_namespace}
   hostnames:
     - git.${external_domain}
   rules:
@@ -93,9 +93,9 @@ spec:
       name: forgejo-login
   oidc:
     provider:
-      issuer: "https://auth.${external_domain}/realms/${keycloak_realm}"
-      authorizationEndpoint: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/auth"
-      tokenEndpoint: "https://auth.${external_domain}/realms/${keycloak_realm}/protocol/openid-connect/token"
+      issuer: "${keycloak_issuer}"
+      authorizationEndpoint: "${keycloak_issuer}/protocol/openid-connect/auth"
+      tokenEndpoint: "${keycloak_issuer}/protocol/openid-connect/token"
     clientID: "${oauth2_proxy_clientID}"
     clientSecret:
       name: sso-oidc-secret

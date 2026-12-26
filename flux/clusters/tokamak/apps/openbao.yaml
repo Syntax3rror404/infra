@@ -35,8 +35,8 @@ spec:
           parentRefs:
             - group: gateway.networking.k8s.io
               kind: Gateway
-              name: envoy-gateway-internal
-              namespace: envoy-gateway-system
+              name: ${gateway_internal}
+              namespace: ${gateway_namespace}
 
       tolerations:
         - key: "node-role.kubernetes.io/control-plane"

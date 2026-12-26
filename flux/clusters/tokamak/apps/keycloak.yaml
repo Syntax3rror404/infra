@@ -35,8 +35,8 @@ spec:
       parentRefs:
         - group: gateway.networking.k8s.io
           kind: Gateway
-          name: envoy-gateway-external
-          namespace: envoy-gateway-system
+          name: ${gateway_external}
+          namespace: ${gateway_namespace}
       # Redirect the bare host root to the account console so users don't have
       # to type the full path.
       rootRedirect:
@@ -82,8 +82,8 @@ spec:
       parentRefs:
         - group: gateway.networking.k8s.io
           kind: Gateway
-          name: envoy-gateway-internal
-          namespace: envoy-gateway-system
+          name: ${gateway_internal}
+          namespace: ${gateway_namespace}
 
     mariadbOperator:
       enabled: true
