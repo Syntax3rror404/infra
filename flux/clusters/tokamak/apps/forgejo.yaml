@@ -6,6 +6,11 @@ metadata:
   namespace: forgejo
 spec:
   values:
+    podSecurityContext:
+      fsGroup: 1000
+      # Otherwise every start sets the rights of all files again (35000 files)
+      fsGroupChangePolicy: OnRootMismatch
+
     persistence:
       enabled: true
       create: true
