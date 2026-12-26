@@ -25,6 +25,8 @@ spec:
           HOST: ${mariadb_prod}
           NAME: forgejo
           USER: forgejo
+          # Below maxUserConnections (20) in resources/mariadb-prod.yaml
+          MAX_OPEN_CONNS: 15
           PASSWD: "${forgejo_mariadb_password}"
         server:
           # LFS links and the Keycloak callback are built from ROOT_URL, so it

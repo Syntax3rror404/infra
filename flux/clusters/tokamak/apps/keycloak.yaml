@@ -27,6 +27,10 @@ spec:
     extraEnv:
       - name: MALLOC_ARENA_MAX
         value: "2"
+      # The database user may open 20 connections, the default pool is 100.
+      # Requests wait for a free one instead of failing.
+      - name: KC_DB_POOL_MAX_SIZE
+        value: "15"
 
     httpRoute:
       enabled: true
