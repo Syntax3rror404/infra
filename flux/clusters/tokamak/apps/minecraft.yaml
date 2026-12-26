@@ -6,11 +6,6 @@ metadata:
   namespace: minecraft
 spec:
   values:
-    securityContext:
-      pod:
-        # Otherwise every start sets the rights of all files again
-        fsGroupChangePolicy: OnRootMismatch
-
     service:
       port: 25565
       labels:

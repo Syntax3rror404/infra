@@ -26,9 +26,6 @@ spec:
       externalIPs: []
       type: LoadBalancer
     teamspeak:
-      podSecurityContext:
-        # Otherwise every start sets the rights of all files again
-        fsGroupChangePolicy: OnRootMismatch
       licenseAccept: accept
       persistence:
         accessMode: ReadWriteOnce

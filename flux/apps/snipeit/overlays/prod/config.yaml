@@ -6,9 +6,6 @@ metadata:
   namespace: snipeit
 spec:
   values:
-    podSecurityContext:
-      # Otherwise every start sets the rights of all files again
-      fsGroupChangePolicy: OnRootMismatch
     ingress:
       enabled: false
     extraEnv:
