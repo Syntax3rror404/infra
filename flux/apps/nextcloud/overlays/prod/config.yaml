@@ -15,6 +15,8 @@ spec:
 
       podSecurityContext:
         fsGroup: 33
+        # Otherwise every cron run sets the rights of all files again (about 200 MB of writes each time)
+        fsGroupChangePolicy: OnRootMismatch
         runAsUser: 33
         runAsGroup: 33
         runAsNonRoot: true
