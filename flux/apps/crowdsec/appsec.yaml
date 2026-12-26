@@ -1,10 +1,8 @@
 ---
-# WHAT the inline WAF (AppSec) checks: virtual patches for known CVEs plus bot
-# detection. Patched into the HelmRelease in release.yaml. WHICH hosts are sent
-# here is decided in bouncer.yaml (waf.routes).
-#
-# The generic OWASP CRS rules are not loaded: Keycloak, the only inspected host,
-# already gets them from Coraza (clusters/tokamak/gateway/coraza-waf.yaml).
+# WHAT the inline WAF (AppSec) checks: virtual patches for known CVEs, the generic
+# attack patterns of the OWASP Core Rule Set (CRS) and bot detection. Patched into
+# the HelmRelease in release.yaml. WHICH hosts are sent here is decided in
+# bouncer.yaml (waf.routes), currently only Keycloak.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -22,6 +20,7 @@ spec:
           # crawlers through. Order matters, the threshold config must stay last.
           appsec_configs:
             - crowdsecurity/appsec-default
+            - custom/crs-keycloak
             - custom/bot-login-only
             - crowdsecurity/appsec-bot-challenge-scoring
             - crowdsecurity/appsec-bot-challenge-detect-*
@@ -29,7 +28,41 @@ spec:
             - crowdsecurity/appsec-bot-challenge-scoring-balanced
           labels:
             type: appsec
+      # Exceptions from the CRS. Without them 37 of 86 normal Keycloak requests were
+      # blocked in a test. A new CRS version is a new package: change the number here
+      # and in release.yaml (APPSEC_RULES), and test the logins again.
+      rules:
+        crs-keycloak.yaml: |
+          name: custom/crs-keycloak
+          description: "Exceptions from the OWASP CRS for Keycloak"
+          seclang_rules:
+            # Good passwords look like attacks. This also keeps them out of the alerts.
+            - SecRuleUpdateTargetByTag "OWASP_CRS" "!ARGS:password"
+            - SecRuleUpdateTargetByTag "OWASP_CRS" "!ARGS:password-new"
+            - SecRuleUpdateTargetByTag "OWASP_CRS" "!ARGS:password-confirm"
+            # The kubectl login uses http://localhost. Keycloak checks these addresses
+            # against the list of each client.
+            - SecRuleUpdateTargetByTag "OWASP_CRS" "!ARGS:redirect_uri"
+            - SecRuleUpdateTargetByTag "OWASP_CRS" "!ARGS:post_logout_redirect_uri"
+            # Some HTTP clients send an old cookie named $Path, which looks like a shell
+            # variable.
+            - SecRuleUpdateTargetById 932160 "!REQUEST_COOKIES_NAMES"
       configs:
+        crs-keycloak.yaml: |
+          name: custom/crs-keycloak
+          inband_rules:
+            - crowdsecurity/crs-4.31
+            - custom/crs-keycloak
+          inband:
+            on_match:
+              # The request is blocked and shows up as an alert, but does not count
+              # towards an IP ban: a false alarm in a form field must not lock a user
+              # out of every service. Suspicious paths still count.
+              - filter: |
+                  any(evt.Appsec.MatchedRules.GetRuleIDs(), # in [949110, 949111])
+                  && not any(evt.Appsec.MatchedRules.GetMatchedZones(), # startsWith "REQUEST_FILENAME")
+                apply:
+                  - CancelEvent()
         # The shipped scoring config challenges EVERY request. Restrict it to the
         # pages that render a Keycloak login form: pve, vodafone and wms redirect
         # there anyway, so one challenge covers them all.

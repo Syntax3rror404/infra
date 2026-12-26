@@ -133,6 +133,9 @@ spec:
             crowdsecurity/appsec-virtual-patching
             crowdsecurity/appsec-generic-rules
             crowdsecurity/appsec-bot-challenge
+        # Only the rules. The collection crs-4.31 would add a scenario that bans IPs.
+        - name: APPSEC_RULES
+          value: crowdsecurity/crs-4.31
       resources:
         requests:
           cpu: 50m
