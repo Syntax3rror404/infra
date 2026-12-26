@@ -60,17 +60,6 @@ spec:
         - pg_signal_backend
       passwordSecret:
         name: pguser-harbor-password
-
-    - name: authentik
-      ensure: present
-      comment: authentik user
-      login: true
-      superuser: false
-      inRoles:
-        - pg_monitor
-        - pg_signal_backend
-      passwordSecret:
-        name: pguser-authentik-password
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
@@ -80,16 +69,5 @@ metadata:
 spec:
   name: harbor
   owner: harbor
-  cluster:
-    name: pgsql-prod
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata:
-  name: authentik
-  namespace: pgsql-prod
-spec:
-  name: authentik
-  owner: authentik
   cluster:
     name: pgsql-prod
