@@ -1,0 +1,56 @@
+# Forgejo's user and database in mariadb-prod. The server itself is defined in
+# mariadb-prod.yaml.
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: Database
+metadata:
+  name: forgejo
+  namespace: mariadb-prod
+spec:
+  mariaDbRef:
+    name: mariadb-prod
+  characterSet: utf8mb4
+  collate: utf8mb4_0900_as_cs
+  # Delete the resource in the database whenever the CR gets deleted.
+  # Alternatively, you can specify Skip in order to omit deletion.
+  cleanupPolicy: Delete
+  requeueInterval: 10h
+  retryInterval: 30s
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: User
+metadata:
+  name: forgejo
+  namespace: mariadb-prod
+spec:
+  mariaDbRef:
+    name: mariadb-prod
+  passwordSecretKeyRef:
+    name: user-forgejo
+    key: password
+  maxUserConnections: 20
+  host: "%"
+  cleanupPolicy: Delete
+  requeueInterval: 10h
+  retryInterval: 30s
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: Grant
+metadata:
+  name: forgejo
+  namespace: mariadb-prod
+spec:
+  mariaDbRef:
+    name: mariadb-prod
+  privileges:
+    - "ALL PRIVILEGES"
+  database: "forgejo"
+  table: "*"
+  username: forgejo
+  grantOption: true
+  host: "%"
+  # Delete the resource in the database whenever the CR gets deleted.
+  # Alternatively, you can specify Skip in order to omit deletion.
+  cleanupPolicy: Delete
+  requeueInterval: 168h
+  retryInterval: 30s

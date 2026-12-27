@@ -13,6 +13,9 @@ resources:
   - tekton-config.yaml
   # - mariadb-galera-prod.yaml
   - mariadb-prod.yaml
+  - mariadb-ada.yaml
+  - mariadb-forgejo.yaml
+  - mariadb-nextcloud.yaml
   - pgsql-prod.yaml
   - grafana-dashboard-talos.yaml
   - renovate.yaml
