@@ -36,8 +36,9 @@ spec:
     nginx:
       enabled: true
       image:
-        repository: nginxinc/nginx-unprivileged
-        tag: alpine
+        # A fixed version: with "alpine" the nodes kept an image from 2025 in use
+        repository: docker.io/nginxinc/nginx-unprivileged
+        tag: 1.31.7-alpine
         pullPolicy: IfNotPresent
       securityContext:
         runAsUser: 101
