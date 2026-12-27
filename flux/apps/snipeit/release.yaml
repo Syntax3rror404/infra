@@ -25,3 +25,9 @@ spec:
     kind: OCIRepository
     name: snipeit
     namespace: snipeit
+  values:
+    ingress:
+      enabled: false
+    extraEnv:
+      - name: PHP_UPLOAD_LIMIT
+        value: "2000"

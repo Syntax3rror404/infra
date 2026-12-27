@@ -26,6 +26,8 @@ spec:
     name: tekton-operator
     namespace: tekton-operator
   values:
+    installCRDs: true
+
     nodeSelector:
       node-role.kubernetes.io/control-plane: ""
     tolerations:

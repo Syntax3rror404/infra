@@ -5,9 +5,9 @@ metadata:
   name: teamspeak
   namespace: teamspeak
 spec:
-  # Only what differs from flux/apps/teamspeak/overlays/prod
   values:
     customLabels:
+      ciliuml2: pool
       lb.cilium.io/pool: general
     mariadbOperator:
       enabled: true
@@ -20,6 +20,9 @@ spec:
         namespace: mariadb-prod
         mariaDbRef: mariadb-prod
     teamspeak:
+      persistence:
+        size: 1Gi
+        storageClass: longhorn-staging
       resources:
         requests:
           cpu: 20m

@@ -24,3 +24,8 @@ spec:
         kind: HelmRepository
         name: cloudflared
         namespace: cloudflared
+  values:
+    image:
+      repository: docker.io/cloudflare/cloudflared
+      tag: 2026.12.2
+      pullPolicy: IfNotPresent

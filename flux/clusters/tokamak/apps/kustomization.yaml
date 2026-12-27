@@ -23,13 +23,12 @@ resources:
   - teamspeak
   - tekton-operator
   # Used as they are in the library, nothing to set here
-  - ../../../apps/cloudnative-pg/base
+  - ../../../apps/cloudnative-pg
   - ../../../apps/crowdsec
   - ../../../apps/envoy-gateway
-  - ../../../apps/kyverno/base
-  - ../../../apps/mariadb-operator/crds
-  - ../../../apps/mariadb-operator/base
-  - ../../../apps/tofu-controller/base
+  - ../../../apps/kyverno
+  - ../../../apps/mariadb-operator
+  - ../../../apps/tofu-controller
   # Not in use: authentik, ingress-nginx, oauth2-proxy, rancher, vault and
   # weave-gitops. Their last settings are kept in disabled/.
 patches:

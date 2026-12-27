@@ -16,6 +16,7 @@ spec:
     # Public host names of the Cloudflare tunnel and where they lead
     cloudflare:
       tunnelName: rancher
+      secretName: cloudflaresecret
       ingress:
         - hostname: argo.mzapf.de
           service: http://argocd-server.argocd.svc

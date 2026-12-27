@@ -80,8 +80,7 @@ new cluster could never start, because Flux applies all of it or nothing.
 * **From the library:** create the folder and list it. An app without settings for
   this cluster is listed directly, without a folder.
 * **New:** create `flux/apps/<name>/` with `kustomization.yaml`, `namespace.yaml`
-  and `release.yaml`, then enable it the same way. Use `base/` and `overlays/`
-  only if clusters need different variants.
+  and `release.yaml`, then enable it the same way.
 * **Reachable by browser:** use the route of the chart if it has one, otherwise add
   `resources/route-external.yaml` or `route-internal.yaml`.
 * **Which routes are public?** `ls flux/clusters/tokamak/apps/*/resources/route-external.yaml`

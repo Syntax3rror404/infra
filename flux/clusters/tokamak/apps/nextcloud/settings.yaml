@@ -5,7 +5,7 @@ metadata:
   name: nextcloud
   namespace: nextcloud
 spec:
-  # Only what differs from flux/apps/nextcloud/overlays/prod
+  # Only what differs from flux/apps/nextcloud
   values:
     # ---------------------------------------------------------------
     # App: PHP, uploads and configuration files
@@ -181,7 +181,7 @@ spec:
 
     # ---------------------------------------------------------------
     # Valkey (Redis) for cache, sessions and file locks, see
-    # flux/apps/nextcloud/base/valkey.yaml
+    # flux/apps/nextcloud/valkey.yaml
     # ---------------------------------------------------------------
     externalRedis:
       enabled: true
@@ -193,17 +193,8 @@ spec:
         passwordKey: password
 
     # ---------------------------------------------------------------
-    # Database, see resources/database.yaml. The database of the chart is off.
+    # Database, see resources/database.yaml
     # ---------------------------------------------------------------
     externalDatabase:
       host: ${mariadb_prod}
       password: "${nextcloud_mariadb_password}"
-
-    mariadb:
-      enabled: false
-      primary:
-        persistence:
-          storageClass: "longhorn-prod"
-      auth:
-        password: "${nextcloud_mariadb_password}"
-        rootPassword: "${nextcloud_mariadb_root_password}"

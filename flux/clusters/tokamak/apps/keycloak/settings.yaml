@@ -5,6 +5,10 @@ metadata:
   name: keycloak
   namespace: keycloak
 spec:
+  # Passwords, see secret.yaml
+  valuesFrom:
+    - kind: Secret
+      name: keycloak-values
   values:
     # ---------------------------------------------------------------
     # Pod
@@ -95,7 +99,6 @@ spec:
       enabled: true
       database: keycloak
       username: keycloak
-      password: "${keycloak_mariadb_password}"
       grantRequeueInterval: 168h
       useExisting:
         enabled: true
@@ -107,7 +110,6 @@ spec:
     # ---------------------------------------------------------------
     admin:
       username: admin
-      password: "${keycloak_admin_password}"
 
     # ---------------------------------------------------------------
     # Placement: preferably on the control planes
