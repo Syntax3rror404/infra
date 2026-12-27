@@ -1,0 +1,19 @@
+---
+# These charts create their own database and always tell the operator to delete it
+# together with the app. There are no backups, so keep the data instead.
+# Databases defined in this repository set the same in <app>/resources/database.yaml.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: any # replaced by the target in kustomization.yaml
+spec:
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: k8s.mariadb.com
+              kind: Database
+            patch: |
+              - op: replace
+                path: /spec/cleanupPolicy
+                value: Skip

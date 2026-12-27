@@ -11,7 +11,8 @@ spec:
     name: mariadb-prod
   characterSet: utf8mb4
   collate: utf8mb4_bin
-  cleanupPolicy: Delete
+  # Keep the data when this object is removed, there are no backups
+  cleanupPolicy: Skip
   requeueInterval: 10h
   retryInterval: 30s
 ---

@@ -32,3 +32,8 @@ resources:
   - ../../../apps/tofu-controller/base
   # Not in use: authentik, ingress-nginx, oauth2-proxy, rancher, vault and
   # weave-gitops. Their last settings are kept in disabled/.
+patches:
+  - path: keep-databases.yaml
+    target:
+      kind: HelmRelease
+      name: keycloak|snipe-it|teamspeak
