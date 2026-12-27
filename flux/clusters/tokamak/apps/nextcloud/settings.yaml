@@ -126,8 +126,9 @@ spec:
         requests:
           cpu: 10m
           memory: 64Mi
+        # Idles at ~15Mi, but the buffers above allow 4Mi per request.
         limits:
-          memory: 128Mi
+          memory: 512Mi
       securityContext:
         runAsUser: 33
         runAsGroup: 101

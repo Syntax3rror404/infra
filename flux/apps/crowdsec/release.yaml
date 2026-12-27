@@ -116,10 +116,10 @@ spec:
         requests:
           cpu: 50m
           memory: 100Mi
-        # Idles at ~50Mi, but listing all blocklist decisions with cscli exceeded
-        # 200Mi and got LAPI OOMKilled.
+        # Idles at ~150Mi with peaks of ~430Mi. Listing all blocklist decisions with
+        # cscli exceeded 200Mi and got LAPI OOMKilled.
         limits:
-          memory: 512Mi
+          memory: 1Gi
       nodeSelector:
         kubernetes.io/os: linux
 
@@ -176,8 +176,9 @@ spec:
         requests:
           cpu: 50m
           memory: 100Mi
+        # Runs at ~120Mi, but cscli runs next to it in the same container.
         limits:
-          memory: 200Mi
+          memory: 400Mi
       extraVolumes:
         - name: varlibcrowdsecdata
           emptyDir: {}

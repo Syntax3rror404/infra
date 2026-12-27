@@ -55,8 +55,9 @@ spec:
           requests:
             cpu: 100m
             memory: 512Mi
+          # Runs at ~1.8Gi, a single broad query needs a few hundred Mi more.
           limits:
-            memory: 2Gi
+            memory: 3Gi
         storage:
           storageClassName: "${default_storage_class}"
           resources:
@@ -100,7 +101,7 @@ spec:
             cpu: 10m
             memory: 32Mi
           limits:
-            memory: 64Mi
+            memory: 128Mi
         configReloaderResources:
           requests:
             cpu: 10m
