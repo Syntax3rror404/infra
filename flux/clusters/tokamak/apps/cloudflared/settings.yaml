@@ -18,10 +18,6 @@ spec:
       tunnelName: rancher
       secretName: cloudflaresecret
       ingress:
-        - hostname: argo.mzapf.de
-          service: http://argocd-server.argocd.svc
-        - hostname: rancher.mzapf.de
-          service: http://rancher.cattle-system.svc
         - hostname: hubble.mzapf.de
           service: http://hubble-ui.kube-system.svc
         - hostname: vodafone.mzapf.de
