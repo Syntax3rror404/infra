@@ -24,16 +24,23 @@ data:
 
   # Storage Configuration
   default_storage_class: "longhorn"
+  storage_class_prod: "longhorn-prod"
+  storage_class_staging: "longhorn-staging"
 
   # TLS Configuration
   cluster_issuer: "letsencrypt-prod"
 
   # Helm Intervals
   helm_source_interval: "4h"
+  helm_source_timeout: "15m"
   helm_release_interval: "4h"
 
   # Helm revisions kept per release
   helm_max_history: "2"
+
+  # Devices outside the cluster, reached through the gateway and the Cloudflare tunnel
+  proxmox_address: "192.168.33.99"
+  vodafone_address: "192.168.100.1"
 
   # Databases
   mariadb_prod: mariadb-prod.mariadb-prod.svc
