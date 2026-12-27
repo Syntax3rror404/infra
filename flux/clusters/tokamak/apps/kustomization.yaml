@@ -21,7 +21,6 @@ resources:
   - ../../../apps/mariadb-operator/crds
   - ../../../apps/mariadb-operator/base
   - ../../../apps/cloudnative-pg/base
-  - ../../../apps/wg-portal/overlays/prod
   - ../../../apps/forgejo/base
   - ../../../apps/garage/base
   - ../../../apps/garage-ui/base
@@ -52,7 +51,6 @@ patches:
   - path: minecraft.yaml
   - path: keycloak.yaml
   - path: monitoring.yaml
-  - path: wg-portal.yaml
   # Disabled apps
   # - path: disabled/authentik.yaml
   # - path: ingress-nginx.yaml
