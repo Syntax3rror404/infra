@@ -15,7 +15,7 @@ metadata:
   namespace: garage-ui
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 3
+  maxHistory: 2
   chart:
     spec:
       chart: garage-ui

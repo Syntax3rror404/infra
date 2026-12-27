@@ -23,7 +23,7 @@ metadata:
   namespace: mariadb-operator
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 3
+  maxHistory: 2
   dependsOn:
     - name: mariadb-operator-crds
       namespace: mariadb-operator

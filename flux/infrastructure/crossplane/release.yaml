@@ -15,7 +15,7 @@ metadata:
   namespace: crossplane-system
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 3
+  maxHistory: 2
   chart:
     spec:
       chart: crossplane

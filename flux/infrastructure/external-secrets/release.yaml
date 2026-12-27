@@ -23,7 +23,7 @@ metadata:
   namespace: external-secrets
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 3
+  maxHistory: 2
   chartRef:
     kind: OCIRepository
     name: external-secrets

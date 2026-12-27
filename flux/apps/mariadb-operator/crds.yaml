@@ -23,7 +23,7 @@ metadata:
   namespace: mariadb-operator
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 3
+  maxHistory: 2
   chartRef:
     kind: OCIRepository
     name: mariadb-operator-crds

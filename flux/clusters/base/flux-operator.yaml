@@ -22,7 +22,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 4h
-  maxHistory: 3
+  maxHistory: 2
   chartRef:
     kind: OCIRepository
     name: flux-operator

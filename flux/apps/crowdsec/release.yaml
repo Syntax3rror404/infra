@@ -22,7 +22,7 @@ metadata:
   namespace: crowdsec
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 3
+  maxHistory: 2
   # The agents roll one node at a time and may retry a download at startup, a full
   # rollout takes ~6m. Helm's default of 5m would mark it as failed.
   timeout: 15m

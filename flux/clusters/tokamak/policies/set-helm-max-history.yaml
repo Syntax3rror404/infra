@@ -1,5 +1,5 @@
 ---
-# Keeps 3 Helm revisions per release unless the HelmRelease sets its own value.
+# Keeps 2 Helm revisions per release unless the HelmRelease sets its own value.
 apiVersion: policies.kyverno.io/v1
 kind: MutatingPolicy
 metadata:
@@ -20,4 +20,4 @@ spec:
     - patchType: JSONPatch
       jsonPatch:
         expression: >-
-          [JSONPatch{op: "add", path: "/spec/maxHistory", value: 3}]
+          [JSONPatch{op: "add", path: "/spec/maxHistory", value: 2}]
