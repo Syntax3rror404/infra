@@ -1,22 +1,9 @@
+# PostgreSQL server. Users and databases have one file per app: pgsql-<app>.yaml
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
   name: pgsql-prod
----
-# Harbor's database password, apps/harbor.yaml uses the same variable. The label
-# makes the operator apply a new password at once.
-apiVersion: v1
-kind: Secret
-metadata:
-  name: pguser-harbor-password
-  namespace: pgsql-prod
-  labels:
-    cnpg.io/reload: "true"
-type: kubernetes.io/basic-auth
-stringData:
-  username: harbor
-  password: "${harbor_postgresql_password}"
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -46,28 +33,3 @@ spec:
     fsGroupChangePolicy: OnRootMismatch
     seccompProfile:
       type: RuntimeDefault
-
-  managed:
-    roles:
-
-    - name: harbor
-      ensure: present
-      comment: Harbor user
-      login: true
-      superuser: false
-      inRoles:
-        - pg_monitor
-        - pg_signal_backend
-      passwordSecret:
-        name: pguser-harbor-password
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata:
-  name: harbor
-  namespace: pgsql-prod
-spec:
-  name: harbor
-  owner: harbor
-  cluster:
-    name: pgsql-prod

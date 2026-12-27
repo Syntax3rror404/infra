@@ -17,6 +17,7 @@ resources:
   - mariadb-forgejo.yaml
   - mariadb-nextcloud.yaml
   - pgsql-prod.yaml
+  - pgsql-harbor.yaml
   - grafana-dashboard-talos.yaml
   - renovate.yaml
   - rbac.yaml
