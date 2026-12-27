@@ -1,4 +1,6 @@
 ---
+# Private CA for ${internal_domain}: selfsigned-issuer signs the root certificate
+# labza-ca, the ClusterIssuer labza-ca signs everything else with it.
 apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
@@ -21,7 +23,7 @@ spec:
       - labza
     organizationalUnits:
       - Tokamak Cluster
-  duration: 87600h # 10y#
+  duration: 87600h # 10y
   renewBefore: 360h # 15d
   privateKey:
     algorithm: ECDSA

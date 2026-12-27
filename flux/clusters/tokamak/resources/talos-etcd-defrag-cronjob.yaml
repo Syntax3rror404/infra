@@ -1,10 +1,13 @@
 ---
+# Defragments etcd every night, one control plane after the other. etcd does not give
+# free space back by itself.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: talos-etcd-defrag
   namespace: kube-system
   annotations:
+    # The script uses ${...} itself
     kustomize.toolkit.fluxcd.io/substitute: disabled
   labels:
     app.kubernetes.io/name: talos-etcd-defrag
@@ -132,7 +135,7 @@ spec:
               secret:
                 secretName: talos-etcd-defrag-secret
 ---
-# Creates talos-etcd-defrag-secret inside kube-system namespace with talosconfig
+# Talos creates the Secret of the same name with a talosconfig in it.
 apiVersion: talos.dev/v1alpha1
 kind: ServiceAccount
 metadata:

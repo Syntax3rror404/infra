@@ -1,4 +1,5 @@
 ---
+# Renovate opens pull requests for new versions, runs every hour. Rules: renovate.json
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -33,8 +34,6 @@ spec:
                   value: debug
                 - name: RENOVATE_CONFIG_FILE
                   value: /opt/renovate/config.json
-                #- name: NODE_EXTRA_CA_CERTS
-                #  value: /etc/ssl/certs/custom-ca-cert.crt
               envFrom:
                 - secretRef:
                     name: renovate-env
@@ -43,10 +42,6 @@ spec:
                   mountPath: /opt/renovate/config.json
                   subPath: config.json
                   readOnly: true
-                #- name: ca-cert-volume
-                #  mountPath: /etc/ssl/certs/custom-ca-cert.crt
-                #  subPath: ca.crt
-                #  readOnly: true
                 - name: work-volume
                   mountPath: /tmp/renovate/
               securityContext:
@@ -58,9 +53,6 @@ spec:
             - name: config-volume
               configMap:
                 name: renovate-config
-            #- name: ca-cert-volume
-            #  configMap:
-            #    name: custom-ca-cert
             - name: work-volume
               emptyDir: {}
 ---

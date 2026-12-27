@@ -1,0 +1,35 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: garage-ui
+  namespace: garage-ui
+spec:
+  values:
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+
+    config:
+      garage:
+        endpoint: "http://garage.garage.svc:3900"
+        admin_endpoint: "http://garage.garage.svc:3903"
+        admin_token: "${garage_admin_token}"
+        region: garage
+      server:
+        port: 8080
+        environment: development
+      auth:
+        admin:
+          enabled: true
+          username: "admin"
+          password: "${garage_admin_password}"
+        oidc:
+          enabled: false
+      logging:
+        level: info
+        format: json

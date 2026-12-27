@@ -1,0 +1,39 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+spec:
+  values:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
+
+    # Public host names of the Cloudflare tunnel and where they lead
+    cloudflare:
+      tunnelName: rancher
+      ingress:
+        - hostname: argo.mzapf.de
+          service: http://argocd-server.argocd.svc
+        - hostname: rancher.mzapf.de
+          service: http://rancher.cattle-system.svc
+        - hostname: hubble.mzapf.de
+          service: http://hubble-ui.kube-system.svc
+        - hostname: vodafone.mzapf.de
+          service: http://192.168.100.1
+        - hostname: opnsense.mzapf.de
+          service: https://opnsense.labza:8443
+          originRequest:
+            noTLSVerify: true
+        - hostname: pve.mzapf.de
+          service: https://192.168.33.99:8006
+          originRequest:
+            noTLSVerify: true
+        - hostname: ipmi.mzapf.de
+          service: https://192.168.33.11
+          originRequest:
+            noTLSVerify: true

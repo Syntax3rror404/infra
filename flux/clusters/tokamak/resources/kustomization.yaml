@@ -1,23 +1,36 @@
 ---
+# Everything that needs the CRDs of an operator, applied by cluster-resources.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../policies
   - ../terraform
   - ../gateway
-  - labza-ca.yaml
-  #- letsencrypt-prod-ca.yaml
-  - cilium-crs.yaml
-  - talos-etcd-defrag-cronjob.yaml
-  - longhorn-trim.yaml
-  - tekton-config.yaml
-  # - mariadb-galera-prod.yaml
+  # Routes, databases and so on of the apps, see ../apps/kustomization.yaml
+  - ../apps/forgejo/resources
+  - ../apps/garage/resources
+  - ../apps/garage-ui/resources
+  - ../apps/harbor/resources
+  - ../apps/longhorn/resources
+  - ../apps/monitoring/resources
+  - ../apps/nextcloud/resources
+  - ../apps/snipeit/resources
+  - ../apps/tekton-operator/resources
+  # Database servers, shared by the apps
   - mariadb-prod.yaml
-  - mariadb-ada.yaml
-  - mariadb-forgejo.yaml
-  - mariadb-nextcloud.yaml
+  # - mariadb-galera-prod.yaml
   - pgsql-prod.yaml
-  - pgsql-harbor.yaml
-  - grafana-dashboard-talos.yaml
-  - renovate.yaml
+  - mariadb-ada.yaml # database without an app in this repository
+  # Cluster
+  - labza-ca.yaml
+  # - letsencrypt-prod-ca.yaml
+  - cilium-crs.yaml
   - rbac.yaml
+  - talos-etcd-defrag-cronjob.yaml
+  - renovate.yaml
+patches:
+  # Keycloak login in front of an app
+  - path: keycloak-login.yaml
+    target:
+      kind: SecurityPolicy
+      labelSelector: login=keycloak

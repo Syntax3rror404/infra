@@ -1,0 +1,44 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: garage
+  namespace: garage
+spec:
+  values:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+
+    deployment:
+      replicaCount: 3
+
+    persistence:
+      meta:
+        storageClass: "longhorn-prod"
+        size: 500Mi
+      data:
+        storageClass: "longhorn-prod"
+        size: 5Gi
+
+    securityContext:
+      allowPrivilegeEscalation: false
+
+  # The chart does not publish the admin API, garage-ui needs it
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Service
+              name: garage
+            patch: |
+              - op: add
+                path: /spec/ports/-
+                value:
+                  name: admin
+                  port: 3903
+                  targetPort: 3903
+                  protocol: TCP

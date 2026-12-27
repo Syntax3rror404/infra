@@ -1,4 +1,4 @@
-# MariaDB server. Users and databases have one file per app: mariadb-<app>.yaml
+# MariaDB server. Users and databases: apps/<app>/resources/database.yaml
 # Those of Keycloak, Snipe-IT and TeamSpeak are created by their Helm charts
 # (mariadbOperator in apps/).
 ---

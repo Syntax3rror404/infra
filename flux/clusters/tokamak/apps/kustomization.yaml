@@ -1,60 +1,34 @@
 ---
+# Apps running on tokamak, applied by cluster-apps. One folder per app:
+#   kustomization.yaml  which app of the library (flux/apps) is used
+#   settings.yaml       values that differ on this cluster
+#   resources/          routes, databases and so on. Listed separately in
+#                       ../resources/kustomization.yaml, because they need the CRDs
+#                       of the operators installed here.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-
-# Include cluster apps which are deployed in the tokamak cluster
 resources:
-  #- ../../../apps/vault/overlays/prod
-  - ../../../apps/openbao
-  #  - ../../../apps/weave-gitops/overlays/prod
-  #- ../../../apps/authentik/overlays/prod
-  - ../../../apps/cloudflared/overlays/prod
-  - ../../../apps/nextcloud/overlays/prod
-  - ../../../apps/snipeit/overlays/prod
-  - ../../../apps/minecraft
-  # - ../../../apps/ingress-nginx/overlays/prod
-  #- ../../../apps/rancher/overlays/dev
-  - ../../../apps/longhorn/overlays/prod
-  - ../../../apps/tekton-operator/overlays/prod
-  - ../../../apps/teamspeak/overlays/prod
-  # - ../../../apps/oauth2-proxy/overlays/prod
+  - cloudflared
+  - forgejo
+  - garage
+  - garage-ui
+  - harbor
+  - keycloak
+  - longhorn
+  - minecraft
+  - monitoring
+  - nextcloud
+  - openbao
+  - snipeit
+  - teamspeak
+  - tekton-operator
+  # Used as they are in the library, nothing to set here
+  - ../../../apps/cloudnative-pg/base
+  - ../../../apps/crowdsec
+  - ../../../apps/envoy-gateway
+  - ../../../apps/kyverno/base
   - ../../../apps/mariadb-operator/crds
   - ../../../apps/mariadb-operator/base
-  - ../../../apps/cloudnative-pg/base
-  - ../../../apps/forgejo/base
-  - ../../../apps/garage/base
-  - ../../../apps/garage-ui/base
-  - ../../../apps/harbor
-  - ../../../apps/keycloak
-  - ../../../apps/envoy-gateway
-  - ../../../apps/monitoring
-  - ../../../apps/kyverno/base
   - ../../../apps/tofu-controller/base
-  - ../../../apps/crowdsec
-
-  # include cluster apps instances
-  # - instances only includes mariadb-prod which is archived
-
-# Settings for this cluster, one file per app. Each file names the HelmRelease it
-# changes. An app that is disabled above needs its patch commented out as well,
-# otherwise the build fails.
-patches:
-  - path: openbao.yaml
-  - path: cloudflared.yaml
-  - path: nextcloud.yaml
-  - path: snipeit.yaml
-  - path: teamspeak.yaml
-  - path: forgejo.yaml
-  - path: garage.yaml
-  - path: garage-ui.yaml
-  - path: harbor.yaml
-  - path: minecraft.yaml
-  - path: keycloak.yaml
-  - path: monitoring.yaml
-  # Disabled apps
-  # - path: disabled/authentik.yaml
-  # - path: ingress-nginx.yaml
-  # - path: oauth2-proxy.yaml
-  # - path: rancher.yaml
-  # - path: vault.yaml
-  # - path: weave-gitops.yaml
+  # Not in use: authentik, ingress-nginx, oauth2-proxy, rancher, vault and
+  # weave-gitops. Their last settings are kept in disabled/.

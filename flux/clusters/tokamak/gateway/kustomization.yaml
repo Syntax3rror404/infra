@@ -1,9 +1,10 @@
 ---
-# Everything around the Envoy gateways. Included by ../resources.
-# Some routes are defined with their app instead:
-#   by its Helm chart  keycloak, harbor, openbao, grafana, kubedactyl,
+# The Envoy gateways and routes that belong to no app folder. Included by
+# ../resources. Routes of the apps:
+#   ../apps/<app>/resources/route-external.yaml  public
+#   ../apps/<app>/resources/route-internal.yaml  WireGuard only
+#   by the Helm chart  keycloak, harbor, openbao, grafana, kubedactyl,
 #                      talos-commander, forgejo (external web UI)
-#   by hand            tekton-dashboard (resources/tekton-config.yaml)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -12,22 +13,10 @@ resources:
   - https-redirect.yaml
   # Protection of the external gateway
   - crowdsec-policy.yaml
-  # Public routes, one file per app
-  - external/nextcloud.yaml
-  - external/snipeit.yaml
-  - external/forgejo.yaml
+  # Public
   - external/pve.yaml
   - external/vodafone.yaml
   - external/kubedactyl.yaml # only the login
   - external/kube-apiserver.yaml
-  # WireGuard-only routes, one file per app
+  # WireGuard only
   - internal/hubble.yaml
-  - internal/forgejo.yaml
-  - internal/garage.yaml
-  - internal/garage-ui.yaml
-patches:
-  # Keycloak login in front of an app
-  - path: keycloak-login.yaml
-    target:
-      kind: SecurityPolicy
-      labelSelector: login=keycloak

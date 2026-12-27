@@ -1,0 +1,42 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: openbao
+  namespace: openbao
+spec:
+  values:
+    server:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+
+      dataStorage:
+        storageClass: longhorn-staging
+
+      # Web UI and API, WireGuard only
+      gateway:
+        httpRoute:
+          enabled: true
+          apiVersion: gateway.networking.k8s.io/v1
+          labels: {}
+          annotations: {}
+          # Always lead to the active pod, not to a standby
+          activeService: true
+          hosts:
+            - openbao.${internal_domain}
+          parentRefs:
+            - group: gateway.networking.k8s.io
+              kind: Gateway
+              name: ${gateway_internal}
+              namespace: ${gateway_namespace}
+
+      # May also run on the control planes
+      tolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+        - key: "node-role.kubernetes.io/master"
+          operator: "Exists"
+          effect: "NoSchedule"

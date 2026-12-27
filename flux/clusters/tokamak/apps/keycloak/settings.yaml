@@ -1,0 +1,127 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: keycloak
+  namespace: keycloak
+spec:
+  values:
+    # ---------------------------------------------------------------
+    # Pod
+    # ---------------------------------------------------------------
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+
+    keycloak:
+      cache:
+        type: local
+
+    extraEnv:
+      - name: MALLOC_ARENA_MAX
+        value: "2"
+      # The database user may open 20 connections, the default pool is 100.
+      # Requests wait for a free one instead of failing.
+      - name: KC_DB_POOL_MAX_SIZE
+        value: "15"
+
+    # ---------------------------------------------------------------
+    # Public route on auth.${external_domain}, only for the realm of the users
+    # ---------------------------------------------------------------
+    httpRoute:
+      enabled: true
+      hostnames:
+        - auth.${external_domain}
+      parentRefs:
+        - group: gateway.networking.k8s.io
+          kind: Gateway
+          name: ${gateway_external}
+          namespace: ${gateway_namespace}
+      # Redirect the bare host root to the account console so users don't have
+      # to type the full path.
+      rootRedirect:
+        enabled: true
+        path: /realms/${keycloak_realm}/account/
+        statusCode: 302
+      # Only this realm. The chart default /realms would also publish /realms/master,
+      # the login of the admins. Paths match whole segments, so /realms/mogX is not
+      # covered either.
+      # /.well-known has to stay: some clients look up the login settings there
+      # (/.well-known/oauth-authorization-server/realms/<realm>, RFC 8414).
+      matches:
+        - path:
+            type: PathPrefix
+            value: /realms/${keycloak_realm}
+        - path:
+            type: PathPrefix
+            value: /resources
+        - path:
+            type: PathPrefix
+            value: /.well-known
+        # CrowdSec bot detection serves its scripts and takes the solved challenge
+        # here. Answered by ext_authz and never reaches Keycloak, but Envoy only
+        # runs ext_authz on paths that match a route.
+        - path:
+            type: PathPrefix
+            value: /crowdsec-internal/challenge
+
+    # ---------------------------------------------------------------
+    # Admin console on auth-admin.${internal_domain}, WireGuard only
+    # ---------------------------------------------------------------
+    adminHttpRoute:
+      enabled: true
+      hostnames:
+        - auth-admin.${internal_domain}
+      parentRefs:
+        - group: gateway.networking.k8s.io
+          kind: Gateway
+          name: ${gateway_internal}
+          namespace: ${gateway_namespace}
+
+    # ---------------------------------------------------------------
+    # Database, created by the chart
+    # ---------------------------------------------------------------
+    mariadbOperator:
+      enabled: true
+      database: keycloak
+      username: keycloak
+      password: "${keycloak_mariadb_password}"
+      grantRequeueInterval: 168h
+      useExisting:
+        enabled: true
+        namespace: mariadb-prod
+        mariaDbRef: mariadb-prod
+
+    # ---------------------------------------------------------------
+    # First admin
+    # ---------------------------------------------------------------
+    admin:
+      username: admin
+      password: "${keycloak_admin_password}"
+
+    # ---------------------------------------------------------------
+    # Placement: preferably on the control planes
+    # ---------------------------------------------------------------
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: Exists
+
+    tolerations:
+      - key: "node-role.kubernetes.io/control-plane"
+        operator: "Exists"
+        effect: "NoSchedule"

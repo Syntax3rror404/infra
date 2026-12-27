@@ -1,4 +1,4 @@
-# PostgreSQL server. Users and databases have one file per app: pgsql-<app>.yaml
+# PostgreSQL server. Users and databases: apps/<app>/resources/database.yaml
 ---
 apiVersion: v1
 kind: Namespace

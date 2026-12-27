@@ -1,0 +1,82 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: forgejo
+  namespace: forgejo
+spec:
+  values:
+    podSecurityContext:
+      fsGroup: 1000
+      # Otherwise every start sets the rights of all files again (35000 files)
+      fsGroupChangePolicy: OnRootMismatch
+
+    persistence:
+      enabled: true
+      create: true
+      mount: true
+      size: 50Gi
+      storageClass: longhorn-prod
+
+    gitea:
+      config:
+        database:
+          DB_TYPE: mysql
+          HOST: ${mariadb_prod}
+          NAME: forgejo
+          USER: forgejo
+          # Below maxUserConnections (20) in resources/database.yaml
+          MAX_OPEN_CONNS: 15
+          PASSWD: "${forgejo_mariadb_password}"
+        server:
+          # LFS links and the Keycloak callback are built from ROOT_URL, so it
+          # must be the address that works everywhere
+          ROOT_URL: https://git.${external_domain}
+          SSH_DOMAIN: git.${internal_domain}
+          DOMAIN: git.${external_domain}
+          LFS_START_SERVER: true
+          # No welcome page, "/" goes straight to the login
+          LANDING_PAGE: login
+        # The git paths are public without the Keycloak login in front, see
+        # resources/route-external.yaml
+        service:
+          REQUIRE_SIGNIN_VIEW: true
+          # Git and API only with access tokens, never with the password
+          ENABLE_BASIC_AUTHENTICATION: false
+        # Root fs is read-only, keep LFS objects on the PVC
+        lfs:
+          PATH: /data/lfs
+
+    # Web UI only. Keycloak login and the git route: resources/route-external.yaml
+    httpRoute:
+      enabled: true
+      parentRefs:
+        - name: ${gateway_external}
+          namespace: ${gateway_namespace}
+      hostnames:
+        - git.${external_domain}
+
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      # Add the SYS_CHROOT capability for root and rootless images if you intend to
+      # run pods on nodes that use the container runtime cri-o. Otherwise, you will
+      # get an error message from the SSH server that it is not possible to read from
+      # the repository.
+      # https://gitea.com/gitea/helm-chart/issues/161
+        add:
+          - SYS_CHROOT
+      privileged: false
+      readOnlyRootFilesystem: true
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000

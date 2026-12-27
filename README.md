@@ -14,10 +14,10 @@ flux/
 │       ├── flux-instance.yaml    entry point: what Flux syncs
 │       ├── cluster-values.yaml   domains, gateways, Keycloak, storage class, ...
 │       ├── cluster-secrets.yaml  which secrets are read from OpenBao
-│       ├── apps/                 enabled apps and their settings here
-│       ├── gateway/              Envoy gateways, routes, WAF, CrowdSec
+│       ├── apps/                 enabled apps, one folder each, see below
+│       ├── gateway/              Envoy gateways, CrowdSec, routes without an app
 │       ├── policies/             Kyverno
-│       ├── resources/            databases, CronJobs, dashboards
+│       ├── resources/            database servers, CronJobs, private CA, RBAC
 │       └── terraform/            runs terraform/talos inside the cluster
 ├── infrastructure/         cluster basics: Cilium, CoreDNS, cert-manager, ...
 └── apps/                   library of apps, reusable by any cluster
@@ -38,7 +38,7 @@ purpose, another cluster may include it.
    |---|---|
    | `cluster-infrastructure` | `flux/infrastructure` |
    | `cluster-apps` | `flux/clusters/tokamak/apps` |
-   | `cluster-resources` | `flux/clusters/tokamak/resources`, includes `gateway`, `policies` and `terraform` |
+   | `cluster-resources` | `flux/clusters/tokamak/resources`, includes `gateway`, `policies`, `terraform` and `apps/<app>/resources` |
 
 3. Flux replaces `${...}` with the values from `cluster-values` and
    `cluster-secrets`. `cluster-infrastructure` only gets `cluster-values`.
@@ -59,13 +59,33 @@ Terraform code is not in use.
 
 ## Enable or add an app
 
-* **From the library:** add it to `flux/clusters/tokamak/apps/kustomization.yaml`.
-  Settings for this cluster go into a patch file next to it.
+Everything about an app on this cluster is in one folder:
+
+```
+flux/clusters/tokamak/apps/<app>/
+├── kustomization.yaml      which app of the library is used
+├── settings.yaml           values that differ on this cluster
+└── resources/              only if needed
+    ├── kustomization.yaml
+    ├── route-external.yaml     public
+    ├── route-internal.yaml     WireGuard only
+    └── database.yaml           user and database
+```
+
+The folder is listed in `apps/kustomization.yaml`, its `resources/` in
+`resources/kustomization.yaml`. These are two places on purpose: routes and
+databases need CRDs that the operators in `apps/` install. In one Kustomization, a
+new cluster could never start, because Flux applies all of it or nothing.
+
+* **From the library:** create the folder and list it. An app without settings for
+  this cluster is listed directly, without a folder.
 * **New:** create `flux/apps/<name>/` with `kustomization.yaml`, `namespace.yaml`
   and `release.yaml`, then enable it the same way. Use `base/` and `overlays/`
   only if clusters need different variants.
-* **Reachable by browser:** add a route under `gateway/external` (public) or
-  `gateway/internal` (WireGuard only).
+* **Reachable by browser:** use the route of the chart if it has one, otherwise add
+  `resources/route-external.yaml` or `route-internal.yaml`.
+* **Which routes are public?** `ls flux/clusters/tokamak/apps/*/resources/route-external.yaml`
+  plus `gateway/external`. Routes made by charts: `kubectl get httproute -A`.
 
 ## Secrets
 

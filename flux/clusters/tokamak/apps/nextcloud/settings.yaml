@@ -1,0 +1,209 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+spec:
+  # Only what differs from flux/apps/nextcloud/overlays/prod
+  values:
+    # ---------------------------------------------------------------
+    # App: PHP, uploads and configuration files
+    # ---------------------------------------------------------------
+    nextcloud:
+      host: nextcloud.${external_domain}
+      password: ${nextcloud_admin_password}
+
+      # User 33 is www-data, group 101 is shared with the nginx container
+      securityContext:
+        runAsUser: 33
+        runAsGroup: 101
+        runAsNonRoot: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Largest upload. Has to match client_max_body_size of nginx below.
+      extraEnv:
+        - name: PHP_UPLOAD_LIMIT
+          value: 16G
+
+      # The image writes redis-session.ini at start. The chart only prepares that file
+      # for its own Redis, not for an external one, so it is created here.
+      extraInitContainers:
+        - name: init-redis-session-ini
+          image: docker.io/library/alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+          command: ["touch", "/php-confd/redis-session.ini"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
+          securityContext:
+            runAsUser: 33
+            runAsGroup: 101
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: php-confd
+              mountPath: /php-confd
+      extraVolumes:
+        - name: php-confd
+          emptyDir:
+            sizeLimit: 1Mi
+      extraVolumeMounts:
+        - name: php-confd
+          mountPath: /usr/local/etc/php/conf.d/redis-session.ini
+          subPath: redis-session.ini
+
+      # Has to stay below maxUserConnections (50) in resources/database.yaml
+      phpConfigs:
+        zz-pm.conf: |
+          [www]
+          pm = dynamic
+          pm.max_children = 40
+          pm.start_servers = 32
+          pm.min_spare_servers = 32
+          pm.max_spare_servers = 40
+
+      # Files in the config directory of Nextcloud
+      configs:
+        domains.config.php: |-
+          <?php
+          $CONFIG = array (
+            'trusted_domains' =>
+              array (
+              0 => '192.168.35.*',
+              1 => 'nextcloud.${internal_domain}',
+              2 => 'nextcloud.${external_domain}',
+              3 => 'rancher.${internal_domain}',
+              4 => 'nextcloud.${internal_domain}',
+              )
+          );
+
+        logging.config.php: |-
+          <?php
+          $CONFIG = array (
+            'log_type' => 'file',
+            'logfile' => '/var/www/html/data/nextcloud.log',
+            'loglevel' => 2,
+            'logdateformat' => 'F d, Y H:i:s'
+            );
+
+        db.config.php: |-
+          <?php
+          $CONFIG['dbhost'] = '${mariadb_prod}';
+
+    # ---------------------------------------------------------------
+    # nginx: serves files and passes PHP requests on
+    # ---------------------------------------------------------------
+    nginx:
+      config:
+        default: true
+        serverBlockCustom: |
+          # set max upload size - match php upload_max_filesize/post_max_size (zz-php.ini)
+          # explicit override: chart default (512M) is well below what video files need
+          client_max_body_size 16G;
+          client_body_timeout 300s;
+          # bigger fastcgi buffers reduce disk spillover for the byte-range
+          # reads video seeking generates (default chart value is 64x4k = 256K)
+          fastcgi_buffers 256 16k;
+          fastcgi_buffer_size 32k;
+          fastcgi_read_timeout 3600s;
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 128Mi
+      securityContext:
+        runAsUser: 33
+        runAsGroup: 101
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: RuntimeDefault
+
+    # ---------------------------------------------------------------
+    # Storage
+    # ---------------------------------------------------------------
+    persistence:
+      size: 750Gi
+      storageClass: "longhorn-prod"
+      accessMode: ReadWriteOnce
+
+    # ---------------------------------------------------------------
+    # Background jobs. They use the same volume and therefore have to run on
+    # the node of the app.
+    # ---------------------------------------------------------------
+    cronjob:
+      type: cronjob
+      cronjob:
+        successfulJobsHistoryLimit: 1
+        failedJobsHistoryLimit: 1
+        securityContext:
+          runAsUser: 33
+          runAsGroup: 101
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          seccompProfile:
+            type: RuntimeDefault
+
+        affinity:
+          podAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchExpressions:
+                    - key: app.kubernetes.io/name
+                      operator: In
+                      values:
+                        - nextcloud
+                    - key: app.kubernetes.io/component
+                      operator: In
+                      values:
+                        - app
+                topologyKey: kubernetes.io/hostname
+
+    # ---------------------------------------------------------------
+    # Valkey (Redis) for cache, sessions and file locks, see
+    # flux/apps/nextcloud/base/valkey.yaml
+    # ---------------------------------------------------------------
+    externalRedis:
+      enabled: true
+      host: valkey.nextcloud.svc.cluster.local
+      port: "6379"
+      existingSecret:
+        enabled: true
+        secretName: nextcloud-valkey
+        passwordKey: password
+
+    # ---------------------------------------------------------------
+    # Database, see resources/database.yaml. The database of the chart is off.
+    # ---------------------------------------------------------------
+    externalDatabase:
+      host: ${mariadb_prod}
+      password: "${nextcloud_mariadb_password}"
+
+    mariadb:
+      enabled: false
+      primary:
+        persistence:
+          storageClass: "longhorn-prod"
+      auth:
+        password: "${nextcloud_mariadb_password}"
+        rootPassword: "${nextcloud_mariadb_root_password}"

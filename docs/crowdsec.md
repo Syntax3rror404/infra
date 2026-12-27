@@ -47,8 +47,8 @@ Einzelne Zeilen für CrowdSec stehen außerdem hier:
 | Datei | Inhalt |
 |---|---|
 | `flux/clusters/tokamak/gateway/gateway.yaml` | reicht die echte IP der Besucher durch, darauf beruhen die Sperren |
-| `flux/clusters/tokamak/gateway/keycloak-login.yaml` | `mergeType`, damit Seiten mit Keycloak-Login den Schutz behalten |
-| `flux/clusters/tokamak/apps/keycloak.yaml` | Route `/crowdsec-internal/challenge` für die Bot-Prüfung |
+| `flux/clusters/tokamak/resources/keycloak-login.yaml` | `mergeType`, damit Seiten mit Keycloak-Login den Schutz behalten |
+| `flux/clusters/tokamak/apps/keycloak/settings.yaml` | Route `/crowdsec-internal/challenge` für die Bot-Prüfung |
 | `flux/clusters/tokamak/cluster-secrets.yaml` | holt die Schlüssel aus OpenBao (`flux-tokamak/crowdsec`) |
 
 Die `SecurityPolicy` hängt am **Gateway**, nicht an einer Route — jeder Request
