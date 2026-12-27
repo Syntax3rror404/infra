@@ -34,6 +34,11 @@ spec:
     # Talos uses containerd (default is docker)
     container_runtime: containerd
 
+    # The chart still brings 1.8.2, 1.8.3 closes two ways around the WAF
+    image:
+      repository: docker.io/crowdsecurity/crowdsec
+      tag: v1.8.3
+
     # ---------------------------------------------------------------
     # Local API: stores decisions, serves them to the Envoy bouncer.
     # ---------------------------------------------------------------
