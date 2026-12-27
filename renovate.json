@@ -1,125 +1,43 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "flux": {
-    "managerFilePatterns": ["/flux/.+\\.yaml$/"]
-  },
-  "helm-values": {
-    "managerFilePatterns": ["/flux/.+\\.yaml$/"]
-  },
-  "terraform": {
-    "enabled": true
-  },
+  "flux": { "managerFilePatterns": ["/^flux/.+\\.yaml$/"] },
+  "helm-values": { "managerFilePatterns": ["/^flux/.+\\.yaml$/"] },
+  "terraform": { "enabled": false },
   "customManagers": [
     {
+      "description": "Versions with a comment above them: # renovate: datasource=<source> depName=<name>",
       "customType": "regex",
-      "description": "CNPG PostgreSQL image pinned in the pgsql-prod Cluster CR (no native manager covers CRD fields)",
-      "managerFilePatterns": ["/^flux/clusters/tokamak/resources/pgsql-prod\\.yaml$/"],
-      "matchStrings": ["imageName:\\s*(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>\\S+)"],
-      "datasourceTemplate": "docker",
-      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?<compatibility>-.+)?$"
+      "managerFilePatterns": ["/^flux/.+\\.yaml$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+: \"?([^\\s\"]+:)?(?<currentValue>[^\\s\"]+)"]
     }
   ],
   "packageRules": [
     {
-      "description": "Renovate itself - automerge immediately",
-      "matchPackageNames": ["ghcr.io/renovatebot/renovate"],
-      "matchUpdateTypes": ["major", "minor", "patch", "digest"],
-      "automerge": true,
-      "automergeType": "branch",
-      "minimumReleaseAge": "0 days",
-      "ignoreTests": true,
-      "schedule": ["before 6am on monday"]
-    },
-    {
-      "description": "Infrastructure - critical components, no automerge for major",
+      "description": "Small updates of these are merged automatically, everything else opens a pull request",
       "matchPackageNames": [
-        "quay.io/cilium/charts/cilium",
-        "ghcr.io/coredns/charts/coredns",
-        "ghcr.io/external-secrets/charts/external-secrets",
-        "ghcr.io/controlplaneio-fluxcd/charts/flux-operator",
-        "charts.jetstack.io/cert-manager"
+        "docker.io/cloudflare/cloudflared",
+        "docker.io/library/alpine",
+        "ghcr.io/renovatebot/renovate",
+        "siderolabs/talos"
       ],
-      "automerge": false,
-      "minimumReleaseAge": "7 days"
-    },
-    {
-      "description": "Infrastructure - automerge minor/patch after waiting period",
-      "matchPackageNames": [
-        "quay.io/cilium/charts/cilium",
-        "ghcr.io/coredns/charts/coredns",
-        "ghcr.io/external-secrets/charts/external-secrets",
-        "ghcr.io/controlplaneio-fluxcd/charts/flux-operator"
-      ],
-      "matchUpdateTypes": ["minor", "patch"],
-      "automerge": true,
-      "automergeType": "branch",
-      "minimumReleaseAge": "7 days",
-      "ignoreTests": true
-    },
-    {
-      "description": "Apps - automerge minor/patch",
-      "matchPackageNames": [
-        "ghcr.io/aquasecurity/helm-charts/trivy-operator",
-        "ghcr.io/oauth2-proxy/charts/oauth2-proxy",
-        "ghcr.io/prometheus-community/charts/prometheus-smartctl-exporter",
-        "ghcr.io/stefanprodan/charts/podinfo"
-      ],
-      "matchUpdateTypes": ["minor", "patch"],
-      "automerge": true,
-      "automergeType": "branch",
-      "minimumReleaseAge": "3 days",
-      "ignoreTests": true
-    },
-    {
-      "description": "Cloudflared image",
-      "matchPackageNames": ["docker.io/cloudflare/cloudflared"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "automerge": true,
-      "automergeType": "branch",
-      "minimumReleaseAge": "3 days",
-      "ignoreTests": true
-    },
-    {
-      "description": "Alpine image in etcd-defrag cronjob",
-      "matchPackageNames": ["docker.io/library/alpine"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true,
       "automergeType": "branch",
-      "minimumReleaseAge": "3 days",
-      "ignoreTests": true
-    },
-    {
-      "description": "Terraform Talos provider - automerge minor/patch",
-      "matchPackageNames": ["siderolabs/talos"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "automerge": true,
-      "automergeType": "branch",
-      "minimumReleaseAge": "5 days",
-      "ignoreTests": true
-    },
-    {
-      "description": "Exclude custom longhorn instance manager fix from updates",
-      "matchPackageNames": ["derekbit/longhorn-instance-manager"],
-      "enabled": false
-    },
-    {
-      "description": "CNPG PostgreSQL - PG patch releases (minor in this scheme). PR only: merging restarts the prod DB",
-      "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
-      "matchUpdateTypes": ["minor"],
-      "automerge": false,
+      "ignoreTests": true,
       "minimumReleaseAge": "3 days"
     },
     {
-      "description": "CNPG PostgreSQL - a PG major bump needs CNPG's declarative major upgrade, not a tag change",
+      "description": "Renovate has several releases a day, once a week is enough. No waiting period: ghcr.io has no release dates, the update would wait forever",
+      "matchPackageNames": ["ghcr.io/renovatebot/renovate"],
+      "schedule": ["before 6am on monday"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "A new major version of PostgreSQL needs the upgrade procedure of CloudNativePG, not just a new tag",
       "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
       "matchUpdateTypes": ["major"],
       "enabled": false
-    },
-    {
-      "description": "Never automerge major updates",
-      "matchUpdateTypes": ["major"],
-      "automerge": false
     }
   ]
 }

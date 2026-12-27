@@ -70,8 +70,7 @@ data:
       ],
       "extends": [
         "config:recommended"
-      ],
-      "dependencyDashboard": true
+      ]
     }
 ---
 apiVersion: v1
@@ -84,4 +83,3 @@ stringData:
   RENOVATE_PLATFORM: "github"
   RENOVATE_GIT_AUTHOR: "${renovate_git_author}"
   RENOVATE_TOKEN: "${renovate_github_token}"
-  RENOVATE_AUTODISCOVER: "${renovate_autodiscover}"

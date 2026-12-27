@@ -42,7 +42,8 @@ spec:
                   value: "tokamak-m1 tokamak-m2 tokamak-m3"
 
                 - name: TALOSCTL_VERSION
-                  value: "v1.12.4"
+                  # renovate: datasource=github-releases depName=siderolabs/talos
+                  value: "v1.14.8"
 
                 - name: WAIT_TIME
                   value: "10"
