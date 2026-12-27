@@ -28,6 +28,29 @@ spec:
     performance:
       disable-ha: false
     options:
+      # Every reconciler renews a lease of its own, by default every 10s: together a
+      # third of all writes to etcd. After a crash the next pod takes over within 2 minutes.
+      configMaps:
+        config-leader-election-controller:
+          data:
+            lease-duration: 90s
+            renew-deadline: 60s
+            retry-period: 30s
+        config-leader-election-events:
+          data:
+            lease-duration: 90s
+            renew-deadline: 60s
+            retry-period: 30s
+        config-leader-election-resolvers:
+          data:
+            lease-duration: 90s
+            renew-deadline: 60s
+            retry-period: 30s
+        config-leader-election-webhook:
+          data:
+            lease-duration: 90s
+            renew-deadline: 60s
+            retry-period: 30s
       deployments:
         tekton-pipelines-controller:
           spec:
@@ -106,6 +129,18 @@ spec:
   trigger:
     enable-api-fields: stable
     options:
+      # Same as for the pipelines above
+      configMaps:
+        config-leader-election-triggers-controller:
+          data:
+            lease-duration: 90s
+            renew-deadline: 60s
+            retry-period: 30s
+        config-leader-election-triggers-webhook:
+          data:
+            lease-duration: 90s
+            renew-deadline: 60s
+            retry-period: 30s
       deployments:
         tekton-triggers-controller:
           spec:

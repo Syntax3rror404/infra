@@ -25,6 +25,24 @@ spec:
     kind: OCIRepository
     name: tekton-operator
     namespace: tekton-operator
+  # The chart has no values for this. Every reconciler renews a lease of its own, by default
+  # every 10s. After a crash the next pod takes over within 2 minutes.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: ConfigMap
+              name: tekton-operator-(controller|webhook)-config-leader-election
+            patch: |
+              - op: add
+                path: /data/lease-duration
+                value: 90s
+              - op: add
+                path: /data/renew-deadline
+                value: 60s
+              - op: add
+                path: /data/retry-period
+                value: 30s
   values:
     installCRDs: true
 
