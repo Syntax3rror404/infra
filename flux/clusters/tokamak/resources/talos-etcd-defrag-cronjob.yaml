@@ -43,7 +43,7 @@ spec:
 
                 - name: TALOSCTL_VERSION
                   # renovate: datasource=github-releases depName=siderolabs/talos
-                  value: "v1.14.8"
+                  value: "v1.15.0"
 
                 - name: WAIT_TIME
                   value: "10"
