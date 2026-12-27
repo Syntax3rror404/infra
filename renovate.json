@@ -19,7 +19,7 @@
         "docker.io/cloudflare/cloudflared",
         "docker.io/library/alpine",
         "ghcr.io/renovatebot/renovate",
-        "siderolabs/talos"
+        "ghcr.io/siderolabs/talosctl"
       ],
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true,
@@ -31,6 +31,11 @@
       "description": "Renovate has several releases a day, once a week is enough. No waiting period: ghcr.io has no release dates, the update would wait forever",
       "matchPackageNames": ["ghcr.io/renovatebot/renovate"],
       "schedule": ["before 6am on monday"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "No waiting period, for the same reason: ghcr.io has no release dates",
+      "matchPackageNames": ["ghcr.io/siderolabs/talosctl"],
       "minimumReleaseAge": null
     },
     {

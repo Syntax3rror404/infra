@@ -1,14 +1,11 @@
 ---
-# Defragments etcd every night, one control plane after the other. etcd does not give
-# free space back by itself.
+# Defragments etcd every night, one control plane after the other: init containers run
+# in order, and a failed one stops the rest. etcd does not give free space back by itself.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: talos-etcd-defrag
   namespace: kube-system
-  annotations:
-    # The script uses ${...} itself
-    kustomize.toolkit.fluxcd.io/substitute: disabled
   labels:
     app.kubernetes.io/name: talos-etcd-defrag
     app.kubernetes.io/component: etcd-maintenance
@@ -34,93 +31,37 @@ spec:
             - key: node-role.kubernetes.io/control-plane
               operator: Exists
               effect: NoSchedule
+          initContainers:
+            - name: tokamak-m1
+              image: ghcr.io/siderolabs/talosctl:v1.15.0
+              args: ["--nodes", "tokamak-m1", "etcd", "defrag"]
+              securityContext:
+                capabilities:
+                  drop:
+                    - ALL
+                seccompProfile:
+                  type: RuntimeDefault
+              volumeMounts:
+                - mountPath: /var/run/secrets/talos.dev
+                  name: talos-etcd-defrag-secret
+                  readOnly: true
+            - name: tokamak-m2
+              image: ghcr.io/siderolabs/talosctl:v1.15.0
+              args: ["--nodes", "tokamak-m2", "etcd", "defrag"]
+              securityContext:
+                capabilities:
+                  drop:
+                    - ALL
+                seccompProfile:
+                  type: RuntimeDefault
+              volumeMounts:
+                - mountPath: /var/run/secrets/talos.dev
+                  name: talos-etcd-defrag-secret
+                  readOnly: true
           containers:
-            - name: etcd-defrag
-              image: docker.io/library/alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
-              env:
-                - name: ETCD_IPS
-                  value: "tokamak-m1 tokamak-m2 tokamak-m3"
-
-                - name: TALOSCTL_VERSION
-                  # renovate: datasource=github-releases depName=siderolabs/talos
-                  value: "v1.15.0"
-
-                - name: WAIT_TIME
-                  value: "10"
-
-              command:
-                - sh
-                - -c
-                - |
-                  set -euo pipefail
-
-                  echo "================================================"
-                  echo "Using ETCD IPs:"
-                  echo "${ETCD_IPS}"
-                  echo ""
-                  echo "Using talosctl version: ${TALOSCTL_VERSION}"
-                  echo "================================================"
-                  echo ""
-
-                  echo "Installing dependencies..."
-                  apk update
-                  apk add --no-cache wget
-                  
-                  echo "Downloading talosctl ${TALOSCTL_VERSION}..."
-                  wget https://github.com/siderolabs/talos/releases/download/${TALOSCTL_VERSION}/talosctl-linux-amd64 -O /usr/local/bin/talosctl
-                  chmod +x /usr/local/bin/talosctl
-
-                  echo ""
-                  echo "================================================"
-                  echo "Starting etcd defragmentation and waiting ${WAIT_TIME} seconds between nodes..."
-                  echo "================================================"
-                  echo ""
-
-                  count=0
-                  total=$(echo "${ETCD_IPS}" | wc -w)
-
-                  for ip in ${ETCD_IPS}; do
-                    count=$((count + 1))
-
-                    echo "================================================"
-                    echo "Defragmenting etcd on node ${ip}..."
-                    echo "================================================"
-
-                    echo ""
-                    echo "Initial etcd status before defragmentation:"
-                    talosctl --nodes ${ip} etcd status
-                    echo ""
-
-                    if talosctl --nodes ${ip} etcd defrag; then
-                      echo ""
-                      echo "Successfully defragmented etcd on ${ip}"
-                    else
-                      echo ""
-                      echo "Failed to defragment etcd on ${ip}"
-                      echo "Failed etcd status:"
-                      talosctl --nodes ${ip} etcd status
-                      exit 1
-                    fi
-
-                    echo ""
-                    echo "Final etcd status after defragmentation:"
-                    talosctl --nodes ${ip} etcd status
-                    echo ""
-
-                    if [ "${count}" -lt "${total}" ]; then
-                      echo "Waiting ${WAIT_TIME} seconds before next node..."
-                      for i in $(seq ${WAIT_TIME} -1 1); do
-                        echo "Countdown: ${i} seconds remaining..."
-                        sleep 1
-                      done
-                      echo "Wait completed - proceeding to next node"
-                      echo ""
-                    fi
-                  done
-
-                  echo "================================================"
-                  echo "etcd defragmentation completed for all etcd nodes!"
-                  echo "================================================"
+            - name: tokamak-m3
+              image: ghcr.io/siderolabs/talosctl:v1.15.0
+              args: ["--nodes", "tokamak-m3", "etcd", "defrag"]
               securityContext:
                 capabilities:
                   drop:
