@@ -5,6 +5,10 @@ metadata:
   name: teamspeak
   namespace: teamspeak
 spec:
+  # Passwords, see secret.yaml
+  valuesFrom:
+    - kind: Secret
+      name: teamspeak-values
   values:
     customLabels:
       ciliuml2: pool
@@ -13,7 +17,6 @@ spec:
       enabled: true
       database: teamspeak
       username: teamspeak
-      password: "${teamspeak_mariadb_password}"
       grantRequeueInterval: 168h
       useExisting:
         enabled: true

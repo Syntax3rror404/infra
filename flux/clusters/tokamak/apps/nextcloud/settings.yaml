@@ -5,14 +5,16 @@ metadata:
   name: nextcloud
   namespace: nextcloud
 spec:
-  # Only what differs from flux/apps/nextcloud
+  # Passwords, see secret.yaml
+  valuesFrom:
+    - kind: Secret
+      name: nextcloud-values
   values:
     # ---------------------------------------------------------------
     # App: PHP, uploads and configuration files
     # ---------------------------------------------------------------
     nextcloud:
       host: nextcloud.${external_domain}
-      password: ${nextcloud_admin_password}
 
       # User 33 is www-data, group 101 is shared with the nginx container
       securityContext:
@@ -197,4 +199,3 @@ spec:
     # ---------------------------------------------------------------
     externalDatabase:
       host: ${mariadb_prod}
-      password: "${nextcloud_mariadb_password}"

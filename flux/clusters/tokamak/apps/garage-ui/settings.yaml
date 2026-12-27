@@ -5,6 +5,10 @@ metadata:
   name: garage-ui
   namespace: garage-ui
 spec:
+  # Passwords, see secret.yaml
+  valuesFrom:
+    - kind: Secret
+      name: garage-ui-values
   values:
     resources:
       requests:
@@ -18,7 +22,6 @@ spec:
       garage:
         endpoint: "http://garage.garage.svc:3900"
         admin_endpoint: "http://garage.garage.svc:3903"
-        admin_token: "${garage_admin_token}"
         region: garage
       server:
         port: 8080
@@ -27,7 +30,6 @@ spec:
         admin:
           enabled: true
           username: "admin"
-          password: "${garage_admin_password}"
         oidc:
           enabled: false
       logging:

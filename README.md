@@ -65,6 +65,7 @@ Everything about an app on this cluster is in one folder:
 flux/clusters/tokamak/apps/<app>/
 ├── kustomization.yaml      which app of the library is used
 ├── settings.yaml           values that differ on this cluster
+├── secret.yaml             only if needed: passwords for the chart
 └── resources/              only if needed
     ├── kustomization.yaml
     ├── route-external.yaml     public
@@ -95,6 +96,9 @@ copies them into the Secret `cluster-secrets`, prefixed with the app name: the
 field `admin_password` of `flux-tokamak/keycloak` becomes
 `${keycloak_admin_password}`. A new app needs its own entry in
 `cluster-secrets.yaml`.
+
+Passwords for a chart belong in `apps/<app>/secret.yaml`, not in `settings.yaml`:
+everybody who may read a HelmRelease can read its values. Flux merges both.
 
 ## Bootstrap a new cluster
 

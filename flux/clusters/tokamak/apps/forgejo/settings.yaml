@@ -5,6 +5,10 @@ metadata:
   name: forgejo
   namespace: forgejo
 spec:
+  # Passwords, see secret.yaml
+  valuesFrom:
+    - kind: Secret
+      name: forgejo-values
   values:
     podSecurityContext:
       fsGroup: 1000
@@ -27,7 +31,6 @@ spec:
           USER: forgejo
           # Below maxUserConnections (20) in resources/database.yaml
           MAX_OPEN_CONNS: 15
-          PASSWD: "${forgejo_mariadb_password}"
         server:
           # LFS links and the Keycloak callback are built from ROOT_URL, so it
           # must be the address that works everywhere

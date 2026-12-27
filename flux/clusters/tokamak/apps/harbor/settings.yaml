@@ -5,6 +5,10 @@ metadata:
   name: harbor
   namespace: harbor
 spec:
+  # Passwords, see secret.yaml
+  valuesFrom:
+    - kind: Secret
+      name: harbor-values
   values:
     updateStrategy:
       type: Recreate
@@ -98,4 +102,3 @@ spec:
         existingSecret: ""
         coreDatabase: "harbor"
         username: "harbor"
-        password: "${harbor_postgresql_password}"
