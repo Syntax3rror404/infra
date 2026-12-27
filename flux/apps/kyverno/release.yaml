@@ -1,12 +1,18 @@
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
+kind: OCIRepository
 metadata:
   name: kyverno
   namespace: kyverno
 spec:
   interval: ${helm_source_interval}
-  url: https://kyverno.github.io/kyverno/
+  timeout: ${helm_source_timeout}
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    semver: ">=3.0.0 <4.0.0"
+  url: oci://ghcr.io/kyverno/charts/kyverno
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -16,14 +22,10 @@ metadata:
 spec:
   interval: ${helm_release_interval}
   maxHistory: ${helm_max_history}
-  chart:
-    spec:
-      chart: kyverno
-      version: ">=3.0.0 <4.0.0"
-      sourceRef:
-        kind: HelmRepository
-        name: kyverno
-        namespace: kyverno
+  chartRef:
+    kind: OCIRepository
+    name: kyverno
+    namespace: kyverno
   values:
     features:
       admissionReports:
