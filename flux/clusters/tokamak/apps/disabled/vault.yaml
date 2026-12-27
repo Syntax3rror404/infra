@@ -9,7 +9,7 @@ spec:
     server:
       dataStorage:
         size: 10Gi
-        storageClass: longhorn-staging
+        storageClass: ${storage_class_staging}
       #image:
       #  tag: 1.21.4
 

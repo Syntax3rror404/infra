@@ -15,7 +15,7 @@ metadata:
   namespace: kube-system
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 2
+  maxHistory: ${helm_max_history}
   chart:
     spec:
       chart: descheduler
@@ -129,7 +129,7 @@ spec:
                     PodsWithPVC:
                       protectedStorageClasses:
                         - name: longhorn
-                        - name: longhorn-staging
+                        - name: ${storage_class_staging}
                         - name: longhorn-static
             - name: RemoveDuplicates
           plugins:

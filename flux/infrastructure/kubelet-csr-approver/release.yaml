@@ -9,7 +9,7 @@ metadata:
   namespace: kube-system
 spec:
   interval: ${helm_source_interval}
-  timeout: 5m
+  timeout: ${helm_source_timeout}
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
@@ -26,7 +26,7 @@ metadata:
   namespace: kube-system
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 2
+  maxHistory: ${helm_max_history}
   chartRef:
     kind: OCIRepository
     name: kubelet-csr-approver

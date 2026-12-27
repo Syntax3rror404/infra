@@ -17,7 +17,7 @@ metadata:
   namespace: weave-gitops
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 2
+  maxHistory: ${helm_max_history}
   chartRef:
     kind: OCIRepository
     name: weave-gitops

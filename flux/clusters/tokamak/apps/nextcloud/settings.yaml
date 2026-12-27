@@ -144,7 +144,7 @@ spec:
     # ---------------------------------------------------------------
     persistence:
       size: 750Gi
-      storageClass: "longhorn-prod"
+      storageClass: ${storage_class_prod}
       accessMode: ReadWriteOnce
 
     # ---------------------------------------------------------------

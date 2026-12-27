@@ -27,17 +27,17 @@ spec:
     persistence:
       persistentVolumeClaim:
         registry:
-          storageClass: "longhorn-staging"
+          storageClass: ${storage_class_staging}
           size: 50Gi
         redis:
-          storageClass: "longhorn-staging"
+          storageClass: ${storage_class_staging}
           size: 1Gi
         jobservice:
           jobLog:
-            storageClass: "longhorn-staging"
+            storageClass: ${storage_class_staging}
             size: 1Gi
         trivy:
-          storageClass: "longhorn-staging"
+          storageClass: ${storage_class_staging}
           size: 1Gi
 
     core:

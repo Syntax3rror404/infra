@@ -25,7 +25,7 @@ spec:
     teamspeak:
       persistence:
         size: 1Gi
-        storageClass: longhorn-staging
+        storageClass: ${storage_class_staging}
       resources:
         requests:
           cpu: 20m

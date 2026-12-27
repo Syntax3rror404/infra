@@ -18,10 +18,10 @@ spec:
 
     persistence:
       meta:
-        storageClass: "longhorn-prod"
+        storageClass: ${storage_class_prod}
         size: 500Mi
       data:
-        storageClass: "longhorn-prod"
+        storageClass: ${storage_class_prod}
         size: 5Gi
 
     securityContext:

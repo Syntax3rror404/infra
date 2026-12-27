@@ -25,7 +25,7 @@ metadata:
   namespace: crowdsec
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 2
+  maxHistory: ${helm_max_history}
   chartRef:
     kind: OCIRepository
     name: envoy-proxy-bouncer

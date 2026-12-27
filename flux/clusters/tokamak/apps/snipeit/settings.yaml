@@ -37,4 +37,4 @@ spec:
         locale: en-US
       persistence:
         size: 50Gi
-        storageClass: longhorn-prod
+        storageClass: ${storage_class_prod}

@@ -21,13 +21,13 @@ spec:
         - hostname: hubble.mzapf.de
           service: http://hubble-ui.kube-system.svc
         - hostname: vodafone.mzapf.de
-          service: http://192.168.100.1
+          service: http://${vodafone_address}
         - hostname: opnsense.mzapf.de
           service: https://opnsense.labza:8443
           originRequest:
             noTLSVerify: true
         - hostname: pve.mzapf.de
-          service: https://192.168.33.99:8006
+          service: https://${proxmox_address}:8006
           originRequest:
             noTLSVerify: true
         - hostname: ipmi.mzapf.de

@@ -18,7 +18,7 @@ spec:
 
   storage:
     size: 10Gi
-    storageClassName: longhorn-prod
+    storageClassName: ${storage_class_prod}
 
   replicas: 3
 

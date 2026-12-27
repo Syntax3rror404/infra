@@ -6,7 +6,7 @@ metadata:
   namespace: nginx
 spec:
   interval: ${helm_source_interval}
-  timeout: 15m
+  timeout: ${helm_source_timeout}
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
@@ -23,7 +23,7 @@ metadata:
   namespace: nginx
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 2
+  maxHistory: ${helm_max_history}
   chartRef:
     kind: OCIRepository
     name: ingress-nginx

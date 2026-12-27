@@ -15,7 +15,7 @@ metadata:
   namespace: harbor
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 2
+  maxHistory: ${helm_max_history}
   chart:
     spec:
       chart: harbor

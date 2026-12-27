@@ -15,7 +15,7 @@ metadata:
   namespace: vault
 spec:
   interval: ${helm_release_interval}
-  maxHistory: 2
+  maxHistory: ${helm_max_history}
   chart:
     spec:
       chart: vault

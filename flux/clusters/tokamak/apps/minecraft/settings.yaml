@@ -13,7 +13,7 @@ spec:
 
     persistence:
       enabled: true
-      storageClass: "longhorn-staging"
+      storageClass: ${storage_class_staging}
 
     neoforge:
       enabled: true

@@ -8,7 +8,7 @@ spec:
   values:
     primary:
       persistence:
-        storageClass: longhorn-prod
+        storageClass: ${storage_class_prod}
       service:
         type: LoadBalancer
     commonLabels:

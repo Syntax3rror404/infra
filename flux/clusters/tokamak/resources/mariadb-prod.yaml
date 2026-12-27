@@ -55,7 +55,7 @@ spec:
 
   storage:
     size: 10Gi
-    storageClassName: longhorn-prod
+    storageClassName: ${storage_class_prod}
 
   podSecurityContext:
     runAsNonRoot: true
