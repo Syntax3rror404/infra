@@ -63,7 +63,10 @@ spec:
   hostnames:
     - k8s.${external_domain}
   rules:
-    - backendRefs:
+    # Envoy ends a request after 15s by default, which cuts watches and "kubectl logs -f".
+    - timeouts:
+        request: 0s
+      backendRefs:
         - name: kubernetes
           namespace: default
           port: 443
