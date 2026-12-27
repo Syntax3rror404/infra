@@ -34,6 +34,9 @@ data:
   helm_source_interval: "4h"
   helm_release_interval: "4h"
 
+  # Helm revisions kept per release
+  helm_max_history: "2"
+
   # Databases
   mariadb_prod: "REPLACE_ME"
   pgsql_prod_rw: "REPLACE_ME"
