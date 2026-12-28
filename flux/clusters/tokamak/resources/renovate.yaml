@@ -27,7 +27,7 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           containers:
-            - image: ghcr.io/renovatebot/renovate:45.44.5
+            - image: ghcr.io/renovatebot/renovate:45.56.2
               name: renovate-bot
               env:
                 - name: LOG_LEVEL
