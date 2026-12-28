@@ -23,7 +23,7 @@ crowdsec-agent (DaemonSet)  ──▶  crowdsec-lapi (crowdsec-service:8080)
 | Komponente | Art | Aufgabe |
 |---|---|---|
 | `crowdsec-agent` | DaemonSet, 3× | liest die Envoy-Zugriffslogs des **eigenen Nodes**, wertet Szenarien aus |
-| `crowdsec-lapi` | Deployment, 1× | speichert Entscheidungen, zieht die Community-Blockliste |
+| `crowdsec-lapi` | Deployment, 1× | verwaltet Entscheidungen (in `mariadb-prod`), zieht die Community-Blockliste |
 | `crowdsec-envoy-bouncer` | Deployment, 2× | gRPC-`ext_authz`-Dienst, den Envoy pro Request fragt |
 | `crowdsec-appsec` | Deployment, 1× | WAF und Bot-Erkennung, vom Bouncer gefragt, nur für Keycloak |
 
@@ -36,7 +36,8 @@ Konfiguration:
 
 | Datei | Inhalt |
 |---|---|
-| `flux/apps/crowdsec/release.yaml` | wie die Pods laufen: Chart, Speicher, Ressourcen |
+| `flux/apps/crowdsec/release.yaml` | wie die Pods laufen: Chart, Ressourcen |
+| `flux/clusters/tokamak/apps/crowdsec/` | Datenbank in `mariadb-prod`: Zugang, Aufräumen, Benutzer |
 | `flux/apps/crowdsec/detection.yaml` | was erkannt wird: Szenarien, Whitelists, Sperrdauer |
 | `flux/apps/crowdsec/appsec.yaml` | WAF-Regeln und Bot-Erkennung |
 | `flux/apps/crowdsec/bouncer.yaml` | Bouncer, und welche Hosts durch die WAF gehen |
@@ -328,58 +329,29 @@ meldet Flux „timeout waiting for DaemonSet … InProgress" und markiert den
 Release als fehlgeschlagen, obwohl er kurz darauf fertig wird — was
 Folge-Reconciles blockiert.
 
-**Verwaiste Registrierungen — erledigt sich seit 2026-08-19 selbst.** Zwei
-Register wuchsen unbegrenzt:
-
-| Register | Ursache | Gemessener Stand |
-|---|---|---|
-| `cscli bouncers list` | jede Quell-IP, die sich mit dem vorregistrierten Schlüssel meldet, bekommt einen Eintrag (`Auto Created: true`) | 21 Einträge, 20 tot |
-| `cscli machines list` | jeder Agent-Pod registriert sich unter seinem Pod-Namen, der DaemonSet rollt bei jeder Config-Änderung | 57 Einträge bei 3 laufenden Agenten |
-
-Kein Sicherheitsproblem — die Bouncer-Einträge sind Instanz-Datensätze *eines*
-Schlüssels, tote Machines können sich nicht verbinden. Aber beide Listen werden
-unbrauchbar, und genau die liest man beim Debuggen.
-
-Ein Init-Container an der LAPI räumt jetzt bei jedem Start auf
-(`flux/apps/crowdsec/release.yaml`, `lapi.extraInitContainers`):
-
-```
-cscli bouncers prune --duration 24h --force || true
-cscli machines prune --duration 24h --force || true
-```
-
-Manuell geht dasselbe jederzeit:
+**Leere Datenbank.** Die LAPI hat kein Volume, alles liegt in der Datenbank
+`crowdsec` auf `mariadb-prod`. Die Blockliste lädt sie selbst neu, den Bouncer legt
+sie beim Start wieder an. Agents und AppSec melden sich aber nur beim Start ihres Pods
+an. Nach einer neuen, leeren Datenbank müssen sie deshalb neu starten, sobald die
+LAPI läuft:
 
 ```bash
-$K exec -n crowdsec deploy/crowdsec-lapi -- cscli bouncers prune --duration 24h --force
-$K exec -n crowdsec deploy/crowdsec-lapi -- cscli machines prune --duration 24h --force
+$K rollout restart -n crowdsec ds/crowdsec-agent deploy/crowdsec-appsec
 ```
 
-`--duration 24h` verschont alles, was in den letzten 24 Stunden Kontakt hatte:
-der aktive Bouncer fragt alle 10 Sekunden, laufende Agenten bleiben verbunden.
-Wird ein Agent doch einmal im Offline-Zustand entfernt, registriert er sich beim
-nächsten Start selbst neu (`auto_registration` in `config.yaml.local`).
+Die Anmeldung bei der CrowdSec-Konsole steht im Secret `crowdsec-capi-credentials`.
+Fehlt es, meldet das Chart eine neue Instanz an, die man auf app.crowdsec.net
+bestätigen muss.
+
+**Verwaiste Registrierungen räumt die LAPI selbst auf.** Jeder Agent-Pod und jede
+Quell-IP des Bouncers bekommt einen eigenen Eintrag (`cscli machines list`,
+`cscli bouncers list`). Was 24 Stunden keinen Kontakt hatte, wird gelöscht
+(`agents_autodelete`, `bouncers_autodelete` in
+`flux/clusters/tokamak/apps/crowdsec/settings.yaml`). Agents mit gespeicherten Alarmen
+bleiben, bis die Alarme nach 7 Tagen gelöscht sind.
 
 Der Eintrag `envoybouncer` ohne IP-Suffix ist die per `BOUNCER_KEY_envoybouncer`
-vorregistrierte Identität und wird beim LAPI-Start neu angelegt — nicht wundern,
-wenn er nach dem Aufräumen wieder auftaucht.
-
-**Fallstricke, falls du so einen Init-Container nachbaust.** Er hat drei Anläufe
-gebraucht, und zwei Fehlschläge waren nicht offensichtlich:
-
-* `/etc/crowdsec/config.yaml` wird erst vom Start-Skript erzeugt und existiert im
-  Init-Container nicht. Das Config-PVC muss nach `/etc/crowdsec` gemountet
-  werden — nicht nach `/etc/crowdsec_data` wie im Hauptcontainer —, weil
-  `config.yaml` mit absoluten Pfaden auf `/etc/crowdsec/*_credentials.yaml`
-  verweist. Sonst: `loading online client credentials: … no such file`.
-* **`subPath: crowdsec` beim DB-Mount ist Pflicht.** Ohne ihn landet der Mount
-  auf der PVC-Wurzel, während die Datenbank in `<wurzel>/crowdsec/crowdsec.db`
-  liegt. `cscli` legt dann still eine leere Datenbank an, meldet „No bouncers to
-  prune." und beendet sich mit 0 — ein Fehlschlag am falschen Ziel, der wie
-  Erfolg aussieht. Aufgefallen ist er nur am Größenvergleich: 164 KB gegen 48 MB.
-
-Merksatz: Mounts eines Init-Containers nicht neu erfinden, sondern eins zu eins
-vom Hauptcontainer übernehmen, `subPath` eingeschlossen.
+vorregistrierte Identität und wird beim LAPI-Start neu angelegt.
 
 **Whitelists brauchen einen Rollout.** Änderungen an
 `config.parsers.s02-enrich` erzeugen ein neues ConfigMap und lösen einen

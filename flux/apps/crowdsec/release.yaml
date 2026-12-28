@@ -38,51 +38,16 @@ spec:
     image:
       repository: docker.io/crowdsecurity/crowdsec
       tag: v1.8.3
+      # Used by the jobs that create the credentials of LAPI, the chart has "latest"
+      kubectl:
+        repository: docker.io/alpine/kubectl
+        # renovate: datasource=docker depName=docker.io/alpine/kubectl
+        tag: "1.37.4"
 
     # ---------------------------------------------------------------
     # Local API: stores decisions, serves them to the Envoy bouncer.
     # ---------------------------------------------------------------
     lapi:
-      # Every bouncer and agent pod registers under its own name and is never
-      # removed (measured: 57 entries for 3 agents). Prune them before LAPI starts,
-      # while nothing else writes to the SQLite file. Best effort, must never keep
-      # LAPI from starting. Pitfalls of this container: docs/crowdsec.md
-      extraInitContainers:
-        - name: prune-stale-bouncers
-          # Keep close to the LAPI version, both work on the same database.
-          image: docker.io/crowdsecurity/crowdsec:v1.8.3
-          command: ["sh", "-ec"]
-          args:
-            - |
-              if [ ! -f /etc/crowdsec/config.yaml ]; then
-                echo "no persisted config.yaml yet (first start) - nothing to prune"
-                exit 0
-              fi
-              cscli bouncers prune --duration 24h --force || true
-              cscli machines prune --duration 24h --force || true
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-            seccompProfile:
-              type: RuntimeDefault
-          resources:
-            requests:
-              cpu: 10m
-              memory: 64Mi
-            limits:
-              memory: 128Mi
-          volumeMounts:
-            # subPath is mandatory: without it cscli creates an empty database next
-            # to the real one and still reports success.
-            - name: crowdsec-db
-              mountPath: /var/lib/crowdsec/data
-              subPath: crowdsec
-            # Not /etc/crowdsec_data like the main container: config.yaml refers to
-            # its credential files by absolute path below /etc/crowdsec.
-            - name: crowdsec-config
-              mountPath: /etc/crowdsec
       env:
         # Pull the community blocklist (known-bad IPs) — free, no console needed.
         - name: DISABLE_ONLINE_API
@@ -103,11 +68,12 @@ spec:
           value: "${cluster_name}"
         - name: ENROLL_TAGS
           value: "k8s ${cluster_name} envoy"
+      # The credentials are kept in Secrets, so the config folder needs no volume. The
+      # chart creates them on the first install.
+      storeLAPICscliCredentialsInSecret: true
       persistentVolume:
         config:
-          enabled: true
-          storageClassName: ${default_storage_class}
-          size: 500Mi
+          enabled: false
         data:
           enabled: true
           storageClassName: ${default_storage_class}

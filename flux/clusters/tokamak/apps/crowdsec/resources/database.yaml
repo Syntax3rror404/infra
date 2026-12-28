@@ -1,0 +1,65 @@
+# CrowdSec's user and database in mariadb-prod. The server itself is defined in
+# resources/mariadb-prod.yaml.
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: Database
+metadata:
+  name: crowdsec
+  namespace: mariadb-prod
+spec:
+  mariaDbRef:
+    name: mariadb-prod
+  characterSet: utf8mb4
+  collate: utf8mb4_bin
+  # Keep the data when this object is removed, there are no backups
+  cleanupPolicy: Skip
+  requeueInterval: 10h
+  retryInterval: 30s
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: user-crowdsec
+  namespace: mariadb-prod
+  labels:
+    # Change the password in MariaDB as soon as it changes here
+    k8s.mariadb.com/watch: ""
+type: Opaque
+stringData:
+  password: "${crowdsec_mariadb_password}"
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: User
+metadata:
+  name: crowdsec
+  namespace: mariadb-prod
+spec:
+  mariaDbRef:
+    name: mariadb-prod
+  passwordSecretKeyRef:
+    name: user-crowdsec
+    key: password
+  # Has to stay above max_open_conns (12) in ../settings.yaml, plus cscli
+  maxUserConnections: 20
+  host: "%"
+  cleanupPolicy: Delete
+  requeueInterval: 10h
+  retryInterval: 30s
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: Grant
+metadata:
+  name: crowdsec
+  namespace: mariadb-prod
+spec:
+  mariaDbRef:
+    name: mariadb-prod
+  privileges:
+    - "ALL PRIVILEGES"
+  database: "crowdsec"
+  table: "*"
+  username: crowdsec
+  host: "%"
+  cleanupPolicy: Delete
+  requeueInterval: 168h
+  retryInterval: 30s

@@ -9,6 +9,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - cloudflared
+  - crowdsec
   - forgejo
   - garage
   - garage-ui
@@ -24,7 +25,6 @@ resources:
   - tekton-operator
   # Used as they are in the library, nothing to set here
   - ../../../apps/cloudnative-pg
-  - ../../../apps/crowdsec
   - ../../../apps/envoy-gateway
   - ../../../apps/kyverno
   - ../../../apps/mariadb-operator

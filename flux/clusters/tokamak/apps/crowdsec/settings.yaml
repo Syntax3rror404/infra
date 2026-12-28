@@ -1,0 +1,54 @@
+---
+# On tokamak LAPI keeps its data in mariadb-prod instead of a SQLite file on a volume.
+# Database and user: resources/database.yaml
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: crowdsec
+  namespace: crowdsec
+spec:
+  values:
+    lapi:
+      # Without a volume LAPI can run on any node and updates leave no gap
+      persistentVolume:
+        data:
+          enabled: false
+      strategy:
+        type: RollingUpdate
+      # DB_PASSWORD, see secret.yaml
+      envFrom:
+        - secretRef:
+            name: crowdsec-database
+
+    config:
+      # CrowdSec merges this into its config.yaml and fills in $${...} from the
+      # environment of the pod. The second $ keeps Flux from replacing it.
+      config.yaml.local: |
+        db_config:
+          type: mysql
+          host: ${mariadb_prod}
+          port: 3306
+          db_name: crowdsec
+          user: crowdsec
+          password: "$${DB_PASSWORD}"
+          # Below maxUserConnections (20) in resources/database.yaml, cscli needs some too
+          max_open_conns: 12
+          # Every agent pod and every address of the bouncer gets its own entry. Remove
+          # those without contact for a day.
+          flush:
+            agents_autodelete:
+              login_password: 24h
+            bouncers_autodelete:
+              api_key: 24h
+        # Lets the agents register themselves. Same as in the chart, whose version of
+        # this file is replaced here.
+        api:
+          server:
+            auto_registration:
+              enabled: true
+              token: "$${REGISTRATION_TOKEN}"
+              allowed_ranges:
+                - 127.0.0.1/32
+                - 192.168.0.0/16
+                - 10.0.0.0/8
+                - 172.16.0.0/12
