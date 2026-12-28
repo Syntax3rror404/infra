@@ -13,6 +13,11 @@ metadata:
   name: mariadb-prod
   namespace: mariadb-prod
 spec:
+  # The descheduler moves this pod last, because other apps are down meanwhile
+  podMetadata:
+    annotations:
+      descheduler.alpha.kubernetes.io/prefer-no-eviction: "true"
+
   # Create a root user with passwort saved in k8s secret
   rootPasswordSecretKeyRef:
     name: mariadb

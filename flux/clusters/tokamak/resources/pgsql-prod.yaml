@@ -12,6 +12,12 @@ metadata:
   namespace: pgsql-prod
 spec:
   instances: 3
+
+  # The descheduler moves these pods last
+  inheritedMetadata:
+    annotations:
+      descheduler.alpha.kubernetes.io/prefer-no-eviction: "true"
+
   # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
 

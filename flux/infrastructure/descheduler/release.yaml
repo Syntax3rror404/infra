@@ -118,10 +118,11 @@ spec:
               enabled:
                 - RemovePodsViolatingNodeAffinity
 
-        # Spread replicas of the same workload across nodes, including stateful ones
-        # on longhorn-prod (3 volume replicas, so data is already on the other workers).
-        # Single-replica workloads are never affected.
-        - name: spread-replicas
+        # Spread replicas of the same workload and balance the load, e.g. when a node comes
+        # back empty after a reboot. Pods with a volume only move on longhorn-prod (3 volume
+        # replicas, so data is already on the other workers). Pods with the annotation
+        # descheduler.alpha.kubernetes.io/prefer-no-eviction are moved last for balancing.
+        - name: balance
           pluginConfig:
             - name: DefaultEvictor
               args:
@@ -139,7 +140,22 @@ spec:
                         - name: ${storage_class_staging}
                         - name: longhorn-static
             - name: RemoveDuplicates
+            - name: LowNodeUtilization
+              args:
+                # Percentage points around the average of all nodes. Pods move from nodes
+                # above it in one value if another node is below it in all three. Control
+                # planes always run more (small) pods than workers, hence the 12.
+                useDeviationThresholds: true
+                thresholds:
+                  cpu: 4
+                  memory: 0
+                  pods: 5
+                targetThresholds:
+                  cpu: 3
+                  memory: 3
+                  pods: 12
           plugins:
             balance:
               enabled:
                 - RemoveDuplicates
+                - LowNodeUtilization
