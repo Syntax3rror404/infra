@@ -50,7 +50,6 @@ spec:
     # ---------------------------------------------------------------
     vmsingle:
       spec:
-        retentionPeriod: "2" # in months
         resources:
           requests:
             cpu: 100m
@@ -59,10 +58,7 @@ spec:
           limits:
             memory: 3Gi
         storage:
-          storageClassName: "${default_storage_class}"
-          resources:
-            requests:
-              storage: 50Gi
+          storageClassName: ${default_storage_class}
 
     vmagent:
       spec:

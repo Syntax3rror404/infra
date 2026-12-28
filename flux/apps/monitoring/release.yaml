@@ -46,8 +46,8 @@ spec:
             requests:
               storage: 50Gi
 
-    # Everything without a volume runs on the control planes, vmsingle and grafana
-    # stay on the workers
+    # Everything without a volume prefers the control planes, only vmsingle stays on
+    # the workers
     vmagent:
       spec:
         affinity: &prefer-control-planes
@@ -58,7 +58,7 @@ spec:
                   matchExpressions:
                     - key: node-role.kubernetes.io/control-plane
                       operator: Exists
-        tolerations:
+        tolerations: &allow-control-planes
           - key: node-role.kubernetes.io/control-plane
             operator: Exists
             effect: NoSchedule
@@ -73,10 +73,7 @@ spec:
     vmalert:
       spec:
         affinity: *prefer-control-planes
-        tolerations:
-          - key: node-role.kubernetes.io/control-plane
-            operator: Exists
-            effect: NoSchedule
+        tolerations: *allow-control-planes
         securityContext:
           runAsNonRoot: true
           runAsUser: 1000
@@ -88,31 +85,19 @@ spec:
     alertmanager:
       spec:
         affinity: *prefer-control-planes
-        tolerations:
-          - key: node-role.kubernetes.io/control-plane
-            operator: Exists
-            effect: NoSchedule
+        tolerations: *allow-control-planes
 
     kube-state-metrics:
       affinity: *prefer-control-planes
-      tolerations:
-        - key: node-role.kubernetes.io/control-plane
-          operator: Exists
-          effect: NoSchedule
+      tolerations: *allow-control-planes
 
     victoria-metrics-operator:
       affinity: *prefer-control-planes
-      tolerations:
-        - key: node-role.kubernetes.io/control-plane
-          operator: Exists
-          effect: NoSchedule
+      tolerations: *allow-control-planes
 
     grafana:
       affinity: *prefer-control-planes
-      tolerations:
-        - key: node-role.kubernetes.io/control-plane
-          operator: Exists
-          effect: NoSchedule
+      tolerations: *allow-control-planes
       # Dashboards and data sources come from Git and are loaded on every start. What is
       # changed in the browser is lost with the next restart.
       persistence:
