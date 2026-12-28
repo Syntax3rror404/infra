@@ -147,15 +147,16 @@ spec:
             - name: RemoveDuplicates
             - name: LowNodeUtilization
               args:
-                # Percentage points around the average of all nodes. A node is too empty if it is
-                # below the average in all three values, for the pods by at least 7. Then pods
-                # move there from nodes that are too full in one value. Control planes always run
-                # more (small) pods than workers, hence the 15.
+                # Percentage points around the average of all nodes. Only acts if a node is nearly
+                # empty, e.g. back after a reboot, and stops once it runs about 12 pods. Less
+                # than 13 here moves pods in circles: a node with many bound volumes is always
+                # fuller, and the scheduler puts evicted pods back there. Control planes always
+                # run more (small) pods than workers, hence the 15.
                 useDeviationThresholds: true
                 thresholds:
                   cpu: 0
                   memory: 0
-                  pods: 7
+                  pods: 13
                 targetThresholds:
                   cpu: 4
                   memory: 2
