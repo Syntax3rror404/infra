@@ -154,16 +154,6 @@ spec:
       grafana.ini:
         plugins:
           plugin_admin_enabled: false
-      deploymentStrategy:
-        type: Recreate
-        rollingUpdate: null
-      persistence:
-        enabled: true
-        storageClassName: "${default_storage_class}"
-        size: 5Gi
-      securityContext:
-        seccompProfile:
-          type: RuntimeDefault
       route:
         main:
           enabled: true

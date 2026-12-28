@@ -108,15 +108,15 @@ spec:
           effect: NoSchedule
 
     grafana:
+      affinity: *prefer-control-planes
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      # Dashboards and data sources come from Git and are loaded on every start. What is
+      # changed in the browser is lost with the next restart.
       persistence:
-        enabled: true
-        storageClassName: "default"
-        size: 5Gi
-      # Runs as root and sets the rights of all files on every start, fsGroup does
-      # the same only when needed.
-      initChownData:
         enabled: false
       securityContext:
-        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
