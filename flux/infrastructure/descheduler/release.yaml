@@ -67,13 +67,11 @@ spec:
                     - "PodsWithLocalStorage"
                   extraEnabled:
                     - "PodsWithPVC"
-            # Move pods back to their preferred nodes (e.g. control planes) once
-            # those are available again after an outage or drain
+            # Preferred nodes: see the profile back-to-control-planes
             - name: RemovePodsViolatingNodeAffinity
               args:
                 nodeAffinityType:
                   - requiredDuringSchedulingIgnoredDuringExecution
-                  - preferredDuringSchedulingIgnoredDuringExecution
             # Control-plane taint only: cordoned nodes and restarting Cilium agents
             # also carry NoSchedule taints and must not trigger evictions
             - name: RemovePodsViolatingNodeTaints
@@ -86,20 +84,6 @@ spec:
                 constraints:
                   - DoNotSchedule
                   - ScheduleAnyway
-            - name: LowNodeUtilization
-              args:
-                # Nodes below all thresholds are "underutilized" (eviction targets)
-                # Lower than chart default (20) so post-drain empty nodes trigger rebalancing
-                thresholds:
-                  cpu: 10
-                  memory: 10
-                  pods: 15
-                # Nodes above any targetThreshold are "overloaded" (eviction sources)
-                # Lower than chart default (50) to catch imbalance in low-utilization clusters
-                targetThresholds:
-                  cpu: 35
-                  memory: 35
-                  pods: 40
           plugins:
             deschedule:
               enabled:
@@ -109,7 +93,30 @@ spec:
             balance:
               enabled:
                 - RemovePodsViolatingTopologySpreadConstraint
-                - LowNodeUtilization
+
+        # Everything that prefers the control planes and had to move to a worker goes back
+        # once one is free again, also with a PVC. An app only needs the preferred
+        # nodeAffinity and the toleration, nothing has to be added here.
+        - name: back-to-control-planes
+          pluginConfig:
+            - name: DefaultEvictor
+              args:
+                # Only evict if the pod fits on a control plane. Without the nodeSelector another
+                # worker is enough and pods would be evicted again and again during an outage.
+                nodeFit: true
+                nodeSelector: node-role.kubernetes.io/control-plane
+                minPodAge: 30m
+                podProtections:
+                  defaultDisabled:
+                    - "PodsWithLocalStorage"
+            - name: RemovePodsViolatingNodeAffinity
+              args:
+                nodeAffinityType:
+                  - preferredDuringSchedulingIgnoredDuringExecution
+          plugins:
+            deschedule:
+              enabled:
+                - RemovePodsViolatingNodeAffinity
 
         # Spread replicas of the same workload across nodes, including stateful ones
         # on longhorn-prod (3 volume replicas, so data is already on the other workers).

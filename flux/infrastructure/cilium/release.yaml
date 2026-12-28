@@ -59,7 +59,14 @@ spec:
     operator:
       nodeSelector:
         kubernetes.io/os: linux
-        node-role.kubernetes.io/control-plane: ""
+      affinity: &prefer-control-planes
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: Exists
     hubble:
       relay:
         enabled: true
@@ -69,7 +76,7 @@ spec:
             effect: NoSchedule
         nodeSelector:
           kubernetes.io/os: linux
-          node-role.kubernetes.io/control-plane: ""
+        affinity: *prefer-control-planes
       ui:
         enabled: true
         tolerations:
@@ -78,7 +85,7 @@ spec:
             effect: NoSchedule
         nodeSelector:
           kubernetes.io/os: linux
-          node-role.kubernetes.io/control-plane: ""
+        affinity: *prefer-control-planes
     ingressController:
       enabled: false
       service:

@@ -37,7 +37,14 @@ spec:
       pod:
         nodeSelector:
           kubernetes.io/os: linux
-          node-role.kubernetes.io/control-plane: ""
+        affinity:
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: Exists
         tolerations:
           - key: "node-role.kubernetes.io/control-plane"
             operator: "Exists"

@@ -50,8 +50,14 @@ spec:
     # stay on the workers
     vmagent:
       spec:
-        nodeSelector:
-          node-role.kubernetes.io/control-plane: ""
+        affinity: &prefer-control-planes
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: Exists
         tolerations:
           - key: node-role.kubernetes.io/control-plane
             operator: Exists
@@ -66,8 +72,7 @@ spec:
 
     vmalert:
       spec:
-        nodeSelector:
-          node-role.kubernetes.io/control-plane: ""
+        affinity: *prefer-control-planes
         tolerations:
           - key: node-role.kubernetes.io/control-plane
             operator: Exists
@@ -82,24 +87,21 @@ spec:
 
     alertmanager:
       spec:
-        nodeSelector:
-          node-role.kubernetes.io/control-plane: ""
+        affinity: *prefer-control-planes
         tolerations:
           - key: node-role.kubernetes.io/control-plane
             operator: Exists
             effect: NoSchedule
 
     kube-state-metrics:
-      nodeSelector:
-        node-role.kubernetes.io/control-plane: ""
+      affinity: *prefer-control-planes
       tolerations:
         - key: node-role.kubernetes.io/control-plane
           operator: Exists
           effect: NoSchedule
 
     victoria-metrics-operator:
-      nodeSelector:
-        node-role.kubernetes.io/control-plane: ""
+      affinity: *prefer-control-planes
       tolerations:
         - key: node-role.kubernetes.io/control-plane
           operator: Exists

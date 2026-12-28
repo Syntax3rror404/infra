@@ -32,7 +32,31 @@ spec:
               name: ${gateway_internal}
               namespace: ${gateway_namespace}
 
-      # May also run on the control planes
+      # One pod per control plane. If one fails, its pod moves to a worker and the
+      # descheduler moves it back later. Every move needs an unseal by hand.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: Exists
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: openbao
+                  app.kubernetes.io/instance: openbao
+                  component: server
+              topologyKey: kubernetes.io/hostname
+
+      # Never evict a second pod while one is down or still sealed
+      ha:
+        disruptionBudget:
+          enabled: true
+          maxUnavailable: 1
+
       tolerations:
         - key: "node-role.kubernetes.io/control-plane"
           operator: "Exists"

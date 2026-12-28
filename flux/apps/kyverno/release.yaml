@@ -44,29 +44,31 @@ spec:
           - PolicyViolation
           - PolicyError
     admissionController:
-      nodeSelector:
-        node-role.kubernetes.io/control-plane: ""
+      nodeAffinity: &prefer-control-planes
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: Exists
       tolerations:
         - key: node-role.kubernetes.io/control-plane
           operator: Exists
           effect: NoSchedule
     backgroundController:
-      nodeSelector:
-        node-role.kubernetes.io/control-plane: ""
+      nodeAffinity: *prefer-control-planes
       tolerations:
         - key: node-role.kubernetes.io/control-plane
           operator: Exists
           effect: NoSchedule
     cleanupController:
-      nodeSelector:
-        node-role.kubernetes.io/control-plane: ""
+      nodeAffinity: *prefer-control-planes
       tolerations:
         - key: node-role.kubernetes.io/control-plane
           operator: Exists
           effect: NoSchedule
     reportsController:
-      nodeSelector:
-        node-role.kubernetes.io/control-plane: ""
+      nodeAffinity: *prefer-control-planes
       tolerations:
         - key: node-role.kubernetes.io/control-plane
           operator: Exists

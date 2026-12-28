@@ -27,6 +27,14 @@ spec:
     name: cert-manager
     namespace: cert-manager
   values:
+    affinity: &prefer-control-planes
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: Exists
     enableCertificateOwnerRef: true
     dns01RecursiveNameserversOnly: true
     dns01RecursiveNameservers: "8.8.8.8:53,1.1.1.1:53"
@@ -43,6 +51,7 @@ spec:
       limits:
         memory: 128Mi
     webhook:
+      affinity: *prefer-control-planes
       tolerations:
         - key: "node-role.kubernetes.io/control-plane"
           operator: "Exists"
@@ -54,6 +63,7 @@ spec:
         limits:
           memory: 64Mi
     cainjector:
+      affinity: *prefer-control-planes
       tolerations:
         - key: "node-role.kubernetes.io/control-plane"
           operator: "Exists"
@@ -64,6 +74,3 @@ spec:
           memory: 128Mi
         limits:
           memory: 256Mi
-    global:
-      nodeSelector:
-        node-role.kubernetes.io/control-plane: ""

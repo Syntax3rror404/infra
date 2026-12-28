@@ -31,10 +31,16 @@ spec:
       - target:
           kind: Deployment
         patch: |
-          - op: replace
-            path: /spec/template/spec/nodeSelector
+          - op: add
+            path: /spec/template/spec/affinity
             value:
-              node-role.kubernetes.io/control-plane: ""
+              nodeAffinity:
+                preferredDuringSchedulingIgnoredDuringExecution:
+                  - weight: 100
+                    preference:
+                      matchExpressions:
+                        - key: node-role.kubernetes.io/control-plane
+                          operator: Exists
           - op: add
             path: /spec/template/spec/tolerations
             value:
