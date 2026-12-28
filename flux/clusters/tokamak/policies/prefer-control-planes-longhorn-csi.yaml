@@ -1,0 +1,53 @@
+---
+# The CSI helpers of Longhorn prefer the control planes. Longhorn has no setting for
+# this: its node selector also moves the instance managers, and without those the
+# workers have no storage. Ignore: Longhorn has to start without Kyverno as well.
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: prefer-control-planes-longhorn-csi
+  annotations:
+    policies.kyverno.io/severity: low
+spec:
+  failurePolicy: Ignore
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: longhorn-system
+    objectSelector:
+      matchExpressions:
+        - key: app
+          operator: In
+          values: [csi-attacher, csi-provisioner, csi-resizer, csi-snapshotter]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  matchConditions:
+    # Longhorn always sets a podAntiAffinity, it stays as it is
+    - name: has-affinity
+      expression: "has(object.spec.affinity)"
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          [JSONPatch{
+            op: "add",
+            path: "/spec/affinity/nodeAffinity",
+            value: Object.spec.affinity.nodeAffinity{
+              preferredDuringSchedulingIgnoredDuringExecution: [
+                Object.spec.affinity.nodeAffinity.preferredDuringSchedulingIgnoredDuringExecution{
+                  weight: 100,
+                  preference: Object.spec.affinity.nodeAffinity.preferredDuringSchedulingIgnoredDuringExecution.preference{
+                    matchExpressions: [
+                      Object.spec.affinity.nodeAffinity.preferredDuringSchedulingIgnoredDuringExecution.preference.matchExpressions{
+                        key: "node-role.kubernetes.io/control-plane",
+                        operator: "Exists"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }]

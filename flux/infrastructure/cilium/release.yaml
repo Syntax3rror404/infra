@@ -57,6 +57,12 @@ spec:
     externalIPs:
       enabled: true
     operator:
+      # Stop an old pod before starting a new one. Otherwise old and new pods occupy
+      # all control planes during an update and one of them ends up on a worker.
+      updateStrategy:
+        rollingUpdate:
+          maxSurge: 0
+          maxUnavailable: 1
       nodeSelector:
         kubernetes.io/os: linux
       affinity: &prefer-control-planes

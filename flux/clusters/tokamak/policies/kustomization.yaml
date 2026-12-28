@@ -9,5 +9,6 @@ resources:
   - require-resources.yaml
   - set-revision-history-limit.yaml
   - set-helm-max-history.yaml
+  - prefer-control-planes-longhorn-csi.yaml
   - cleanup-policy-reports.yaml
   - cleanup-policy-reports-rbac.yaml
