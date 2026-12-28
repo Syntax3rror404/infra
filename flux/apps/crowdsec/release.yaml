@@ -42,7 +42,7 @@ spec:
       kubectl:
         repository: docker.io/alpine/kubectl
         # renovate: datasource=docker depName=docker.io/alpine/kubectl
-        tag: "1.37.4"
+        tag: "1.38.0"
 
     # ---------------------------------------------------------------
     # Local API: stores decisions, serves them to the Envoy bouncer.
